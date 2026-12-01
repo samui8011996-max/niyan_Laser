@@ -928,8 +928,16 @@ function buildXmasSvg(order, s){
   return {svg:'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="'+info.viewBox+'">'+bg+info.inner+'</svg>', w, h};
 }
 
+/* 訂單裡寫「聖誕雷雕-聖誕樹」(加購)或手動加入的【聖誕雷雕】…刻印圖案: 雪人 → 傳回圖案名稱 */
+function xmasPatternFrom(rowText){
+  const t = String(rowText||"");
+  const keys = typeof XMAS_DESIGNS !== "undefined" ? Object.keys(XMAS_DESIGNS) : ["雪花","雪人","麋鹿","聖誕帽","聖誕樹"];
+  const m = t.match(/聖誕雷雕\s*[-－—:：]?\s*(?:Merry Christmas\s*)?(?:刻印圖案[:：]\s*)?([^\s,，\/xX×]+)/);
+  return m ? (keys.find(k => m[1].startsWith(k)) || "") : "";
+}
+
 function fnCategoryFor(rowText, templateKey, parsed){
-  if (rowText.includes(XMAS_TAG)) return "聖誕雷雕";
+  if (rowText.includes(XMAS_TAG) || xmasPatternFrom(rowText)) return "聖誕雷雕";
   if (isCardProduct(rowText) && cardZodiacKey(parsed)) return "星座小卡";
   if (templateKey === "辦公室一對" || templateKey === "辦公室單隻") return templateKey;
   if (rowText.includes("胖胖貓") && rowText.includes("一對")) return "招福貓對";
@@ -982,7 +990,13 @@ function rowsToOrders(rows){
     if (i <= headerIdx) return;
     const cells = row.map(c => String(c ?? ""));
     const noteCell = colMap.note != null ? cells[colMap.note] : cells.find(c => c.includes("刻印文字"));
-    const parsed = parseNote(noteCell || "");
+    let parsed = parseNote(noteCell || "");
+    /* 加購「聖誕雷雕-聖誕樹」:直接抓指定圖案,歸類聖誕雷雕(使用者 2026-12-01) */
+    const xp = xmasPatternFrom(cells.join(" "));
+    if (xp){
+      const q = String(noteCell||"").match(/\s*[xX×](\d+)\s*$/);
+      parsed = {zodiac:"", color:"", colorPrimary:"", colorSecondary:"", text:"", qty: q ? +q[1] : 1, ...(parsed||{}), pattern:xp};
+    }
     /* 小卡訂單沒有「星座:」欄位,星座寫在規格裡(「櫻花粉 ♈ 牡羊座」)或「刻印圖案: 天秤座x玫瑰天竺葵」,
        先補上星座,下面才不會因為沒文字/星座被濾掉,檔名跟卡片也用得到 */
     if (parsed && !parsed.zodiac && isCardProduct(cells.join(" "))) parsed.zodiac = cardZodiacKey(parsed, cells.join(" "));
