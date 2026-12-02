@@ -2860,6 +2860,16 @@ function printPaper(){
   const clone = document.getElementById("paperSheet").cloneNode(true);
   clone.removeAttribute("id");
   root.appendChild(clone);
+  /* 存 PDF 時 Chrome 用 document.title 當預設檔名 → 暫時換成輸入的文字 */
+  const val = id => (document.getElementById(id)?.value || "").trim();
+  const raw = paperMode === "label"
+    ? val("labelText")
+    : [val("cardTo"), val("cardMsg")].filter(Boolean).join(" ");
+  const name = raw.replace(/[\\/:*?"<>|\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  const oldTitle = document.title;
+  if (name) document.title = name;
+  const restore = () => { document.title = oldTitle; window.removeEventListener("afterprint", restore); };
+  window.addEventListener("afterprint", restore);
   window.print();
 }
 
