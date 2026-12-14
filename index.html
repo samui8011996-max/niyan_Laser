@@ -21,7 +21,6 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/DecalGeometry.js"></script>
 <script src="default-library.js"></script>
 <script src="default-templates.js"></script>
-<script src="default-zodiac-cards.js"></script>
 <script src="default-xmas.js"></script>
 <script src="default-fonts.js"></script>
 <script src="default-font-mobo.js"></script>
@@ -999,7 +998,8 @@ function rowsToOrders(rows){
     }
     /* 小卡訂單沒有「星座:」欄位,星座寫在規格裡(「櫻花粉 ♈ 牡羊座」)或「刻印圖案: 天秤座x玫瑰天竺葵」,
        先補上星座,下面才不會因為沒文字/星座被濾掉,檔名跟卡片也用得到 */
-    if (parsed && !parsed.zodiac && isCardProduct(cells.join(" "))) parsed.zodiac = cardZodiacKey(parsed, cells.join(" "));
+    /* 2026-12-14 起永生花玻璃球不附小卡、不用雷雕:這類訂單直接略過 */
+    if (isCardProduct(cells.join(" "))) return;
     /* 木片款(款式=雷雕,但故意沒填刻印文字)沒有文字/星座/圖案,但有顏色,
        這代表使用者仍然是想要下一筆訂單(等著出木片),不能被這裡的判斷濾掉。 */
     if (!parsed || (!parsed.text && !parsed.zodiac && !parsed.pattern && !parsed.color)) return;
@@ -1583,8 +1583,6 @@ const ADD_PRODUCTS = [
    build: v => "【辦公室語錄】胖胖貓(中)一對【雷雕】 金運: "+v.c1+", 招福: "+v.c2+" 刻印圖案: "+v.pattern},
   {label:"辦公室單隻(中)", fields:[{k:"kind", label:"款", opts:() => ["金運","招福"]}, {k:"color", label:"顏色", opts:() => ADD_COLORS}, {k:"pattern", label:"圖案", def:DEFAULT_PATTERN, opts:() => addPatterns("辦公室_")}],
    build: v => "【辦公室語錄】胖胖貓(中)【雷雕】 "+v.kind+": "+v.color+" 刻印圖案: "+v.pattern},
-  {label:"星座小卡(永生花玻璃球)", fields:[{k:"zodiac", label:"星座/圖案", opts:addCardZodiacs}], maxText:CARD_MAX_CHARS,
-   build: v => "【送禮首選】星座開運胖胖貓X永生花玻璃球【花色自選】 星座: "+v.zodiac},
   {label:"聖誕雷雕(Merry Christmas)", noText:true, fields:[{k:"pattern", label:"圖案", opts:() => typeof XMAS_DESIGNS !== "undefined" ? Object.keys(XMAS_DESIGNS) : []}],
    build: v => XMAS_TAG+"Merry Christmas 刻印圖案: "+v.pattern},
 ];
