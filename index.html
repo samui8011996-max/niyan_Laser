@@ -1104,7 +1104,8 @@ function templateGeometry(name, svgStr){
   }
   host.setAttribute("viewBox", info.viewBox);
   host.innerHTML = info.inner;
-  let frame = null, art = null;
+  let frame = null, art = null, frameEl = null;
+  const shapes = [];
   [...host.children].forEach(el => {
     const tag = (el.tagName || "").toLowerCase();
     if (tag === "defs" || tag === "style" || tag === "title" || tag === "desc") return;
@@ -1112,14 +1113,26 @@ function templateGeometry(name, svgStr){
     try { b = el.getBBox(); } catch(e){ return; }
     if (!b || b.width <= 0 || b.height <= 0) return;
     const box = {x:b.x, y:b.y, w:b.width, h:b.height};
-    if (!frame){ frame = box; return; }
-    if (box.w*box.h > frame.w*frame.h){ art = unionBox(art, frame); frame = box; }
+    shapes.push(el);
+    if (!frame){ frame = box; frameEl = el; return; }
+    if (box.w*box.h > frame.w*frame.h){ art = unionBox(art, frame); frame = box; frameEl = el; }
     else art = unionBox(art, box);
   });
+  /* 沒填刻印文字時用的版本:外框不動,圖案字樣整組移到外框正中央(跟「無圖案」的文字置中同一個基準) */
+  let centeredInner = null;
+  if (frame && art){
+    const dx = frame.x + frame.w/2 - (art.x + art.w/2);
+    const dy = frame.y + frame.h/2 - (art.y + art.h/2);
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("transform", "translate("+dx.toFixed(2)+" "+dy.toFixed(2)+")");
+    shapes.forEach(el => { if (el !== frameEl) g.appendChild(el); });
+    host.appendChild(g);
+    centeredInner = host.innerHTML;
+  }
   host.innerHTML = "";
   if (!frame) return null;
   const vb = info.viewBox.trim().split(/[\s,]+/).map(Number);
-  const geom = {viewBox:info.viewBox, w: vb[2] || frame.w, h: vb[3] || frame.h, frame, art};
+  const geom = {viewBox:info.viewBox, w: vb[2] || frame.w, h: vb[3] || frame.h, frame, art, centeredInner};
   _tplGeomCache[cacheKey] = geom;
   return geom;
 }
@@ -1349,10 +1362,11 @@ function buildTemplateSvg(order, tplName, tplSvg, s){
   const weight = effectiveWeight(order, font);
 
   let parts = s.bgTransparent ? "" : '<rect width="100%" height="100%" fill="#ffffff"/>';
-  parts += info.inner;
+  const hasText = !!String(order.text || "").trim();
+  parts += (!hasText && geom.centeredInner) || info.inner;   // 沒填字:圖案字樣置中,不留文字的空位
   let style = "";
   let textSize = null;
-  if (order.text){
+  if (hasText){
     const lay = templateTextLayout(geom, item, order.text, font, s.tplTextScale, order.fontSizeOverride, weight);
     const x = lay.x + (order.offsetX || 0);
     const firstBaselineY = lay.firstBaselineY - (order.offsetY || 0);   // 輸入正數往上,SVG y 座標要取負號
