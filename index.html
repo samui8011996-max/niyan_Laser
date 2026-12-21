@@ -824,7 +824,8 @@ function parseNote(note){
 /* 從商品名稱裡的「(小)/(中)/(大)」抓出尺寸字樣,拼進檔名類別標籤(例如「一對小」)。
    抓不到就傳回空字串,標籤只留類別本身。 */
 function sizeTagFromText(rowText){
-  return (String(rowText||"").match(/[((]([小中大])[))]/)||[])[1] || "";
+  const t = String(rowText||"");
+  return (t.match(/[(（]([小中大巨])[)）]/)||[])[1] || (/巨物/.test(t) ? "巨" : "");
 }
 
 /* 下載檔名的分類規則:依商品名稱(整列文字)判斷屬於哪個類別,決定輸出檔名的
@@ -832,7 +833,7 @@ function sizeTagFromText(rowText){
    規則有先後順序(由上而下第一個符合的生效):
      1. 辦公室一對/辦公室單隻──已經由 TEMPLATE_ITEMS 判斷過,直接沿用其 key
      2. 胖胖貓一對(小/中/大)──星座對貓款,標籤「一對」+尺寸
-     3. 胖胖招財貓(大/中/小,不含「招福」)──雷雕/木片款,依有沒有刻印文字決定標籤
+     3. 胖胖招財貓(中/大/巨)──刻在公仔上,不是木片,標籤一律「雷雕」+尺寸(使用者 2026-12-21)
      4. 其他有星座欄位的商品──預設歸類「星座貓雷雕」+尺寸,當作星座款的預設分類
    之後如果又新增別的商品類別,在這裡加一條規則就好,不用動 fileNameFor()。 */
 const FILENAME_RULES = {
@@ -841,7 +842,7 @@ const FILENAME_RULES = {
   "辦公室一對": {tag: (o,size) => "辦公室一對"+(size?"("+size+")":""), fields: o => [o.colorPrimary, o.colorSecondary, o.pattern, o.text]},
   "辦公室單隻": {tag: (o,size) => "辦公室單隻"+(size?"("+size+")":""), fields: o => [o.colorPrimary, o.colorSecondary, o.pattern, o.text]},
   "招福貓對":   {tag: (o,size) => "一對"+size, fields: o => [o.color, o.zodiac, o.text]},
-  "胖胖招財貓": {tag: (o,size) => (o.text ? "雷雕" : "木片")+size, fields: o => [o.text, o.color]},
+  "胖胖招財貓": {tag: (o,size) => "雷雕"+size, fields: o => [o.text, o.color]},
   "星座貓雷雕": {tag: (o,size) => "星座貓雷雕"+size, fields: o => [o.color, o.zodiac, o.text]},
   "星座小卡":   {tag: () => "星座小卡", fields: o => [o.zodiac, o.text]},
   "聖誕雷雕":   {tag: () => "聖誕雷雕", fields: o => [o.pattern]},
@@ -935,12 +936,20 @@ function xmasPatternFrom(rowText){
   return m ? (keys.find(k => m[1].startsWith(k)) || "") : "";
 }
 
+/* 客製化雷雕公仔:胖胖招財貓(中)322233731、(大)322233703、巨物招財貓 322233451。
+   出貨小幫手會把「客製化雷雕」縮成「雷雕」、「胖胖招財貓」縮成「胖胖貓」,兩種寫法都要認得。
+   跟出貨小幫手 laser-sync.js 的 isLaserFigure 是同一套,要一起改。 */
+function isLaserFigure(rowText){
+  const t = String(rowText||"");
+  return /【(?:客製化)?雷雕】\s*胖胖(?:招財)?貓\s*[(（][小中大巨][)）](?!\s*一對)/.test(t) || /雷雕\s*巨物招財貓/.test(t);
+}
+
 function fnCategoryFor(rowText, templateKey, parsed){
   if (rowText.includes(XMAS_TAG) || xmasPatternFrom(rowText)) return "聖誕雷雕";
   if (isCardProduct(rowText) && cardZodiacKey(parsed)) return "星座小卡";
   if (templateKey === "辦公室一對" || templateKey === "辦公室單隻") return templateKey;
   if (rowText.includes("胖胖貓") && rowText.includes("一對")) return "招福貓對";
-  if (rowText.includes("胖胖招財貓") && !rowText.includes("招福")) return "胖胖招財貓";
+  if (isLaserFigure(rowText) || (rowText.includes("胖胖招財貓") && !rowText.includes("招福"))) return "胖胖招財貓";
   if (parsed.zodiac) return "星座貓雷雕";
   return "";
 }
@@ -1000,8 +1009,8 @@ function rowsToOrders(rows){
        先補上星座,下面才不會因為沒文字/星座被濾掉,檔名跟卡片也用得到 */
     /* 2026-12-14 起永生花玻璃球不附小卡、不用雷雕:這類訂單直接略過 */
     if (isCardProduct(cells.join(" "))) return;
-    /* 木片款(款式=雷雕,但故意沒填刻印文字)沒有文字/星座/圖案,但有顏色,
-       這代表使用者仍然是想要下一筆訂單(等著出木片),不能被這裡的判斷濾掉。 */
+    /* 雷雕公仔沒填刻印文字時沒有文字/星座/圖案,但有顏色,
+       仍然是一筆有效訂單,不能被這裡的判斷濾掉。 */
     if (!parsed || (!parsed.text && !parsed.zodiac && !parsed.pattern && !parsed.color)) return;
     const name = colMap.name != null ? (cells[colMap.name]||"") : (cells[1] || "");
     const orderId = colMap.orderId != null ? (cells[colMap.orderId]||"") : (cells.find(c => /^\d{14,}$/.test(c.trim())) || "");
@@ -1384,6 +1393,20 @@ function buildTemplateSvg(order, tplName, tplSvg, s){
 /* ── 下載 ── */
 function sanitizeFilename(t){ return t.replace(/[\r\n]+/g,"_").replace(/[\\/:*?"<>|]/g,"_").slice(0,60); }
 /* 檔名類別標籤(不含【】跟欄位),卡片上的類別徽章也用這個,兩邊才不會兜不起來 */
+/* 標籤顏色:每個品項一個底色,④卡片左上角跟訂單列表的「類型」共用;沒列到的用原本的深灰底 */
+const TAG_COLORS = {
+  "聖誕雷雕":   "#B3261E",
+  "星座貓雷雕": "#5B3FA6",
+  "招福貓對":   "#0B6B5D",
+  "胖胖招財貓": "#A34700",
+  "辦公室一對": "#1F5FA8",
+  "辦公室單隻": "#4A5A6A",
+  "星座小卡":   "#A02C6B",
+};
+function paintTag(el, category){
+  const c = TAG_COLORS[category];
+  if (c){ el.style.background = c; el.style.borderColor = c; el.style.color = "#fff"; }
+}
 function fnTagFor(o){
   const rule = o.fnCategory && FILENAME_RULES[o.fnCategory];
   return rule ? rule.tag(o, o.fnSize || "") : "";
@@ -1508,8 +1531,11 @@ function withEngraving(item, text){
   return (body.trim()+qty).replace(/\s+/g," ").trim();
 }
 /* 類型照④的同一套規則算(fnCategoryFor + FILENAME_RULES),存回資料庫 */
+function parseItem(o){
+  return rowsToOrders([["日期","姓名","訂單編號","備注"],[o.date,"",o.orderId,o.item]])[0];
+}
 function typeOfItem(o){
-  const parsed = rowsToOrders([["日期","姓名","訂單編號","備注"],[o.date,"",o.orderId,o.item]])[0];
+  const parsed = parseItem(o);
   const tag = parsed ? fnTagFor(parsed) : "";
   return tag ? "【"+tag+"】" : "";
 }
@@ -1532,6 +1558,10 @@ function renderOrderList(){
       + '<td class="nw"><button class="btn-sm" data-act="save">存</button> <button class="btn-sm ol-del" data-act="del">刪除</button> <span class="ol-msg"></span></td>'
       + '</tr>').join("")
     + '</tbody></table>';
+  box.querySelectorAll("tbody tr").forEach((tr, i) => {
+    const pill = tr.querySelector(".ol-type");
+    if (pill) paintTag(pill, (parseItem(list[i])||{}).fnCategory);
+  });
 }
 async function saveOrderRow(tr){
   const o = d1Orders.find(x => x.key === tr.dataset.key);
@@ -1591,7 +1621,7 @@ const ADD_PRODUCTS = [
    build: v => "【貓客製雷雕】星座貓 星座: "+v.zodiac},
   {label:"胖胖貓一對", fields:[{k:"size", label:"尺寸", opts:() => ADD_SIZES}, {k:"color", label:"顏色", opts:() => ADD_COLORS}, {k:"zodiac", label:"星座/圖案", opts:addIconNames}],
    build: v => "【雷雕】胖胖貓一對("+v.size+") 顏色: "+v.color+", 星座: "+v.zodiac},
-  {label:"胖胖招財貓(沒填字=木片)", fields:[{k:"size", label:"尺寸", opts:() => ADD_SIZES}, {k:"color", label:"顏色", opts:() => ADD_COLORS}],
+  {label:"胖胖招財貓雷雕(公仔)", fields:[{k:"size", label:"尺寸", opts:() => ["中","大","巨"]}, {k:"color", label:"顏色", opts:() => ADD_COLORS}],
    build: v => "【雷雕】胖胖招財貓("+v.size+") 顏色: "+v.color},
   {label:"辦公室一對(中)", fields:[{k:"c1", label:"金運", opts:() => ADD_COLORS}, {k:"c2", label:"招福", opts:() => ADD_COLORS}, {k:"pattern", label:"圖案", def:DEFAULT_PATTERN, opts:() => addPatterns("辦公室一對_")}],
    build: v => "【辦公室語錄】胖胖貓(中)一對【雷雕】 金運: "+v.c1+", 招福: "+v.c2+" 刻印圖案: "+v.pattern},
@@ -2113,6 +2143,7 @@ function render(){
     if (catTag){
       catBadge = document.createElement("div");
       catBadge.className = "cat-badge"; catBadge.textContent = "【"+catTag+"】"; catBadge.title = catTag;
+      paintTag(catBadge, r.order.fnCategory);
     }
 
     if (isEditing){
