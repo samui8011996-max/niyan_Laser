@@ -1393,18 +1393,11 @@ function buildTemplateSvg(order, tplName, tplSvg, s){
 /* ── 下載 ── */
 function sanitizeFilename(t){ return t.replace(/[\r\n]+/g,"_").replace(/[\\/:*?"<>|]/g,"_").slice(0,60); }
 /* 檔名類別標籤(不含【】跟欄位),卡片上的類別徽章也用這個,兩邊才不會兜不起來 */
-/* 標籤顏色:每個品項一個底色,④卡片左上角跟訂單列表的「類型」共用;沒列到的用原本的深灰底 */
-const TAG_COLORS = {
-  "聖誕雷雕":   "#B3261E",
-  "星座貓雷雕": "#5B3FA6",
-  "招福貓對":   "#0B6B5D",
-  "胖胖招財貓": "#A34700",
-  "辦公室一對": "#1F5FA8",
-  "辦公室單隻": "#4A5A6A",
-  "星座小卡":   "#A02C6B",
-};
+/* 標籤顏色只分兩類(使用者 2026-12-21):刻在公仔上的(胖胖招財貓 中/大/巨)橘色,其他刻在木片上的同一個綠色。
+   ④卡片左上角跟訂單列表的「類型」共用 */
+const FIGURE_CATEGORIES = ["胖胖招財貓"];
 function paintTag(el, category){
-  const c = TAG_COLORS[category];
+  const c = !category ? "" : FIGURE_CATEGORIES.includes(category) ? "#A34700" : "#0B6B5D";
   if (c){ el.style.background = c; el.style.borderColor = c; el.style.color = "#fff"; }
 }
 function fnTagFor(o){
