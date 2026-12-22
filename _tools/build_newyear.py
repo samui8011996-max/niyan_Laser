@@ -1,109 +1,102 @@
-# 新年雷雕:四字吉祥話,大小大小交錯排版,jf 粉圓加粗後轉外框。
+# 新年雷雕:四字吉祥話,跟錢有關的字(錢/薪/鈔/賺)放大,其他字同大小,全部底部對齊(像「少年時代」字樣)。
+# 字形直接描使用者給的原圖 素材來源/新年_原圖.png(4 行 x 4 字),每個字切開用 potrace 描成向量,再重新排版。
 # 輸出 素材來源/新年_*.svg 與 default-newyear.js(5 單位 = 1mm,跟聖誕雷雕同一套)
-# 需要 fontTools + skia-python。用法:python _tools/build_newyear.py [--png 預覽資料夾]
-import json, os, sys
-import skia
-from fontTools.ttLib import TTFont
-from fontTools.pens.basePen import BasePen
+# 需要 Pillow + numpy + potracer。用法:python _tools/build_newyear.py
+import json, os
+import numpy as np
+from PIL import Image
+import potrace
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "素材來源")
-FONT = os.path.join(SRC, "jf-openhuninn-2.0.ttf")
-PHRASES = ["錢途無量", "薪滿意足", "鈔級好運", "躺著也賺"]
+IMG = os.path.join(SRC, "新年_原圖.png")
+PHRASES = ["錢途無量", "薪滿意足", "鈔級好運", "躺著也賺"]   # 原圖由上到下的順序
 
 U = 5            # 5 單位 = 1mm
-BIG = 13.0       # 大字字身(mm)
-SMALL = 9.0      # 小字字身(mm)
-GAP = 0.9        # 字與字的間距(mm,以墨跡外框算)
-BOLD = 0         # 加粗:描邊寬度佔字身比例。粉圓原字重就夠粗,加粗會把 無/意/足/賺 的小內框塞死,所以 0
-STAGGER = "zigzag"  # 小字位置:zigzag = 第一個小字靠下、第二個靠上
+BIG = 13.0       # 錢字的墨色高度(mm)
+SMALL = 10.0     # 其他三字的墨色高度(mm),三個一樣高
+MONEY = "錢薪鈔賺"  # 跟錢有關的字放大(BIG),其他字一律 SMALL(使用者 2026-12-22)
+GAP = 0.4        # 字與字的間距(mm,以墨跡外框算)
+UPS = 4          # 描圖前放大倍率,曲線比較圓順
+STAGGER = "bottom"  # 小字位置:bottom = 全部底部對齊(使用者 2026-12-22 指定像「少年時代」那樣排);zigzag = 一低一高
 
-class SkiaPen(BasePen):
-    def __init__(self, gs, path):
-        super().__init__(gs); self.p = path
-    def _moveTo(self, pt): self.p.moveTo(*pt)
-    def _lineTo(self, pt): self.p.lineTo(*pt)
-    def _curveToOne(self, a, b, c): self.p.cubicTo(*a, *b, *c)
-    def _qCurveToOne(self, a, b): self.p.quadTo(*a, *b)
-    def _closePath(self): self.p.close()
+def runs(v):
+    out, s = [], None
+    for i, x in enumerate(v):
+        if x and s is None: s = i
+        if not x and s is not None: out.append((s, i)); s = None
+    if s is not None: out.append((s, len(v)))
+    return out
 
-font = TTFont(FONT)
-gs = font.getGlyphSet(); cmap = font.getBestCmap(); upm = font["head"].unitsPerEm
+def split_chars(b):
+    """每行用最大的 3 個空隙切成 4 個字(滿 這種左右分開的字才不會被切斷),回傳 [(boxes, 行高px)]"""
+    rows = [r for r in runs(b.sum(1) > 0) if r[1] - r[0] > 20]
+    assert len(rows) == 4, rows
+    out = []
+    for y0, y1 in rows:
+        cols = runs(b[y0:y1].sum(0) > 0)
+        cuts = sorted(sorted(range(len(cols) - 1), key=lambda i: cols[i+1][0] - cols[i][1], reverse=True)[:3])
+        groups, start = [], 0
+        for c in cuts + [len(cols) - 1]:
+            groups.append((cols[start][0], cols[c][1])); start = c + 1
+        boxes = []
+        for x0, x1 in groups:
+            ys = np.where(b[y0:y1, x0:x1].any(1))[0]
+            boxes.append((x0, y0 + ys[0], x1, y0 + ys[-1] + 1))
+        out.append((boxes, y1 - y0))
+    return out
 
-def glyph_path(ch, size_mm):
-    """回傳已加粗、已合併、y 軸朝下、單位=SVG 單位 的 skia.Path"""
-    p = skia.Path()
-    gs[cmap[ord(ch)]].draw(SkiaPen(gs, p))
-    s = size_mm * U / upm
-    p.transform(skia.Matrix.Scale(s, -s))
-    if not BOLD:
-        return skia.Op(p, skia.Path(), skia.PathOp.kUnion_PathOp)
-    stroke = skia.Paint(Style=skia.Paint.kStroke_Style, StrokeWidth=size_mm*U*BOLD,
-                        StrokeJoin=skia.Paint.kRound_Join, StrokeCap=skia.Paint.kRound_Cap)
-    outline = skia.Path()
-    stroke.getFillPath(p, outline)
-    return skia.Op(skia.Op(p, outline, skia.PathOp.kUnion_PathOp), skia.Path(), skia.PathOp.kUnion_PathOp)
+def trace(gray, box):
+    """把一個字描成輪廓 [(cmd, pts)],座標是原圖 px、以字框左上角為原點"""
+    x0, y0, x1, y1 = box
+    pad = 4
+    crop = Image.fromarray(gray[y0-pad:y1+pad, x0-pad:x1+pad])
+    crop = crop.resize((crop.width*UPS, crop.height*UPS), Image.LANCZOS)
+    path = potrace.Bitmap(np.array(crop) >= 128).trace(turdsize=20, alphamax=1.0, opticurve=True, opttolerance=0.2)   # potracer 把 True 當白底
+    f = lambda p: ((p.x if hasattr(p, "x") else p[0]) / UPS - pad, (p.y if hasattr(p, "y") else p[1]) / UPS - pad)
+    curves = []
+    for c in path:
+        segs = [("M", [f(c.start_point)])]
+        for s in c.segments:
+            if s.is_corner: segs.append(("L", [f(s.c), f(s.end_point)]))
+            else: segs.append(("C", [f(s.c1), f(s.c2), f(s.end_point)]))
+        curves.append(segs)
+    return curves
 
-def build(phrase):
-    sizes = [BIG, SMALL, BIG, SMALL]
-    paths = [glyph_path(c, s) for c, s in zip(phrase, sizes)]
-    bounds = [p.computeTightBounds() for p in paths]
-    # 大字墨跡高度當整列高度
-    rowH = max(bounds[i].height() for i in (0, 2))
-    x = 0; out = skia.Path()
-    for i, (p, b) in enumerate(zip(paths, bounds)):
-        if sizes[i] == BIG:
-            dy = (rowH - b.height())/2 - b.top()          # 大字垂直置中
-        elif STAGGER == "zigzag" and i == 1:
-            dy = rowH - b.height() - b.top()              # 第一個小字靠下
-        elif STAGGER == "zigzag":
-            dy = -b.top()                                  # 第二個小字靠上
-        else:
-            dy = rowH - b.height() - b.top()              # 全部貼底
-        q = skia.Path(p); q.offset(x - b.left(), dy)
-        out.addPath(q)
-        x += b.width() + GAP*U
-    out = skia.Op(out, skia.Path(), skia.PathOp.kUnion_PathOp)
-    b = out.computeTightBounds()
-    pad = 0.5*U
-    out.offset(pad - b.left(), pad - b.top())
-    W, H = b.width() + 2*pad, b.height() + 2*pad
-    svgd = path_to_d(out)
+def build(phrase, char_curves, boxes, rowH_px):
+    sizes = [BIG if ch in MONEY else SMALL for ch in phrase]
+    # 每個字照「墨色高度」縮放,同一級的字看起來才一樣大(使用者 2026-12-22:其他三字要一樣大)
+    scales = [sz * U / (b[3]-b[1]) for sz, b in zip(sizes, boxes)]   # 原圖 px → SVG 單位
+    hs = [(b[3]-b[1]) * s for b, s in zip(boxes, scales)]
+    ws = [(b[2]-b[0]) * s for b, s in zip(boxes, scales)]
+    lineH = max(hs)
+    pad = 0.5 * U
+    x = pad; d = []
+    for i in range(4):
+        if STAGGER == "bottom":              dy = lineH - hs[i]       # 底部對齊同一條線
+        elif sizes[i] == BIG:                dy = (lineH - hs[i]) / 2
+        elif STAGGER == "zigzag" and i == 1: dy = lineH - hs[i]   # 第一個小字靠下
+        elif STAGGER == "zigzag":            dy = 0                # 第二個小字靠上
+        else:                                dy = lineH - hs[i]
+        ox, oy, s = x, pad + dy, scales[i]
+        for segs in char_curves[i]:
+            for cmd, pts in segs:
+                d.append(cmd + " " + " ".join("%.2f %.2f" % (ox + px*s, oy + py*s) for px, py in pts))
+            d.append("Z")
+        x += ws[i] + GAP * U
+    W, H = x - GAP*U + pad, lineH + 2*pad
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="%.2fmm" height="%.2fmm" viewBox="0 0 %.2f %.2f">'
-           '<path d="%s" fill="#231815" fill-rule="nonzero"/></svg>') % (W/U, H/U, W, H, svgd)
-    return svg, out, W, H
-
-def path_to_d(path):
-    it = skia.Path.Iter(path, False); out = []
-    f = lambda pts: " ".join("%.2f %.2f" % (p.x(), p.y()) for p in pts)
-    while True:
-        verb, pts = it.next()
-        if verb == skia.Path.Verb.kDone_Verb: break
-        if verb == skia.Path.Verb.kMove_Verb: out.append("M " + f(pts[:1]))
-        elif verb == skia.Path.Verb.kLine_Verb: out.append("L " + f(pts[1:]))
-        elif verb == skia.Path.Verb.kQuad_Verb: out.append("Q " + f(pts[1:]))
-        elif verb == skia.Path.Verb.kCubic_Verb: out.append("C " + f(pts[1:]))
-        elif verb == skia.Path.Verb.kConic_Verb:
-            # 圓角描邊會產生 conic,轉成二次曲線
-            quads = skia.Path.ConvertConicToQuads(pts[0], pts[1], pts[2], it.conicWeight(), 2)
-            for k in range(1, len(quads), 2): out.append("Q " + f(quads[k:k+2]))
-        elif verb == skia.Path.Verb.kClose_Verb: out.append("Z")
-    return " ".join(out)
+           '<path d="%s" fill="#231815" fill-rule="evenodd"/></svg>') % (W/U, H/U, W, H, " ".join(d))
+    return svg, W, H
 
 if __name__ == "__main__":
-    png_dir = sys.argv[sys.argv.index("--png")+1] if "--png" in sys.argv else None
+    gray = np.array(Image.open(IMG).convert("L"))
     designs = {}
-    for ph in PHRASES:
-        svg, path, W, H = build(ph)
+    for ph, (boxes, rowH) in zip(PHRASES, split_chars(gray < 128)):
+        svg, W, H = build(ph, [trace(gray, b) for b in boxes], boxes, rowH)
         designs[ph] = svg
         with open(os.path.join(SRC, "新年_%s.svg" % ph), "w", encoding="utf-8") as fp: fp.write(svg)
         print(ph, "%.1f x %.1f mm" % (W/U, H/U))
-        if png_dir:
-            sc = 6
-            surf = skia.Surface(int(W*sc/U*5), int(H*sc/U*5))
-            c = surf.getCanvas(); c.clear(skia.ColorWHITE); c.scale(sc, sc)
-            c.drawPath(path, skia.Paint(Color=skia.ColorBLACK, AntiAlias=True))
-            surf.makeImageSnapshot().save(os.path.join(png_dir, "新年_%s.png" % ph))
     with open(os.path.join(ROOT, "default-newyear.js"), "w", encoding="utf-8") as fp:
-        fp.write("// 新年雷雕:四字吉祥話,大小大小交錯(jf 粉圓加粗,已轉外框),原稿在 素材來源/新年_*.svg,重產用 _tools/build_newyear.py\n")
+        fp.write("// 新年雷雕:四字吉祥話,錢字放大、底部對齊(描自 素材來源/新年_原圖.png,已轉向量),原稿在 素材來源/新年_*.svg,重產用 _tools/build_newyear.py\n")
         fp.write("const NEWYEAR_DESIGNS = " + json.dumps(designs, ensure_ascii=False, indent=0) + ";\n")
