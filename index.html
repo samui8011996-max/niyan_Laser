@@ -22,6 +22,7 @@
 <script src="default-library.js"></script>
 <script src="default-templates.js"></script>
 <script src="default-xmas.js"></script>
+<script src="default-newyear.js"></script>
 <script src="default-fonts.js"></script>
 <script src="default-font-mobo.js"></script>
 <script src="default-font-jf.js"></script>
@@ -430,6 +431,7 @@
             <button class="btn-sm active" data-src="orders">訂單結果</button>
             <button class="btn-sm" data-src="text">手動輸入文字</button>
             <button class="btn-sm" data-src="upload">上傳 SVG</button>
+            <button class="btn-sm" data-src="newyear">新年雷雕</button>
           </div>
           <div id="simSrcOrders" style="margin-top:10px">
             <div class="row" style="align-items:center;margin-bottom:8px">
@@ -440,6 +442,10 @@
           </div>
           <div id="simSrcText" style="margin-top:10px;display:none">
             <input id="simText" type="text" placeholder="要模擬的刻印文字">
+          </div>
+          <div id="simSrcNewyear" style="margin-top:10px;display:none">
+            <select id="simNewyearSelect"></select>
+            <p class="hint" style="margin:6px 0 0">自動切到木片底座、照實際尺寸刻在木片下半部,可再用下方滑桿微調。</p>
           </div>
           <div id="simSrcUpload" style="margin-top:10px;display:none">
             <input type="file" id="simSvgInput" accept=".svg" hidden>
@@ -846,6 +852,7 @@ const FILENAME_RULES = {
   "星座貓雷雕": {tag: (o,size) => "星座貓雷雕"+size, fields: o => [o.color, o.zodiac, o.text]},
   "星座小卡":   {tag: () => "星座小卡", fields: o => [o.zodiac, o.text]},
   "聖誕雷雕":   {tag: () => "聖誕雷雕", fields: o => [o.pattern]},
+  "新年雷雕":   {tag: () => "新年雷雕", fields: o => [o.pattern]},
 };
 /* ── 星座小卡(星座胖胖貓×永生花玻璃球附贈的 90×54mm 雙面雷雕小卡) ──────────────
    正面:星座符號＋客人刻印文字(英文名字或生日,限 10 字)＋底線＋英文祝賀語
@@ -936,6 +943,27 @@ function xmasPatternFrom(rowText){
   return m ? (keys.find(k => m[1].startsWith(k)) || "") : "";
 }
 
+/* 新年雷雕(2026-12-22):四字吉祥話(錢途無量/薪滿意足/鈔級好運/躺著也賺),大小大小交錯,
+   刻在木片下半部。固定圖,跟聖誕雷雕一樣從「新增雷雕項目」手動加入,品項開頭是【新年雷雕】。
+   原稿 素材來源/新年_*.svg,重產用 _tools/build_newyear.py(5 單位=1mm) */
+const NEWYEAR_TAG = "【新年雷雕】";
+const newyearKeys = () => typeof NEWYEAR_DESIGNS !== "undefined" ? Object.keys(NEWYEAR_DESIGNS) : ["錢途無量","薪滿意足","鈔級好運","躺著也賺"];
+function newyearPatternFrom(rowText){
+  const t = String(rowText||"");
+  if (!t.includes("新年雷雕")) return "";
+  return newyearKeys().find(k => t.includes(k)) || "";
+}
+function buildNewyearSvg(order, s){
+  const src = typeof NEWYEAR_DESIGNS !== "undefined" && NEWYEAR_DESIGNS[order.pattern];
+  const info = src && extractSvgInfo(src);
+  if (!info) return null;
+  const vb = info.viewBox.split(/\s+/).map(Number);
+  const k = 96/25.4/5;
+  const w = vb[2]*k, h = vb[3]*k;
+  const bg = s.bgTransparent ? "" : '<rect width="100%" height="100%" fill="#ffffff"/>';
+  return {svg:'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="'+info.viewBox+'">'+bg+info.inner+'</svg>', w, h, wMM:vb[2]/5, hMM:vb[3]/5};
+}
+
 /* 客製化雷雕公仔:胖胖招財貓(中)322233731、(大)322233703、巨物招財貓 322233451。
    出貨小幫手會把「客製化雷雕」縮成「雷雕」、「胖胖招財貓」縮成「胖胖貓」,兩種寫法都要認得。
    跟出貨小幫手 laser-sync.js 的 isLaserFigure 是同一套,要一起改。 */
@@ -946,6 +974,7 @@ function isLaserFigure(rowText){
 
 function fnCategoryFor(rowText, templateKey, parsed){
   if (rowText.includes(XMAS_TAG) || xmasPatternFrom(rowText)) return "聖誕雷雕";
+  if (rowText.includes(NEWYEAR_TAG) || newyearPatternFrom(rowText)) return "新年雷雕";
   if (isCardProduct(rowText) && cardZodiacKey(parsed)) return "星座小卡";
   if (templateKey === "辦公室一對" || templateKey === "辦公室單隻") return templateKey;
   if (rowText.includes("胖胖貓") && rowText.includes("一對")) return "招福貓對";
@@ -1000,7 +1029,7 @@ function rowsToOrders(rows){
     const noteCell = colMap.note != null ? cells[colMap.note] : cells.find(c => c.includes("刻印文字"));
     let parsed = parseNote(noteCell || "");
     /* 加購「聖誕雷雕-聖誕樹」:直接抓指定圖案,歸類聖誕雷雕(使用者 2026-12-01) */
-    const xp = xmasPatternFrom(cells.join(" "));
+    const xp = xmasPatternFrom(cells.join(" ")) || newyearPatternFrom(cells.join(" "));
     if (xp){
       const q = String(noteCell||"").match(/\s*[xX×](\d+)\s*$/);
       parsed = {zodiac:"", color:"", colorPrimary:"", colorSecondary:"", text:"", qty: q ? +q[1] : 1, ...(parsed||{}), pattern:xp};
@@ -1622,6 +1651,8 @@ const ADD_PRODUCTS = [
    build: v => "【辦公室語錄】胖胖貓(中)【雷雕】 "+v.kind+": "+v.color+" 刻印圖案: "+v.pattern},
   {label:"聖誕雷雕(Merry Christmas)", noText:true, fields:[{k:"pattern", label:"圖案", opts:() => typeof XMAS_DESIGNS !== "undefined" ? Object.keys(XMAS_DESIGNS) : []}],
    build: v => XMAS_TAG+"Merry Christmas 刻印圖案: "+v.pattern},
+  {label:"新年雷雕(木片)", noText:true, fields:[{k:"pattern", label:"吉祥話", opts:newyearKeys}],
+   build: v => NEWYEAR_TAG+"木片 刻印圖案: "+v.pattern},
 ];
 const addEsc = t => String(t).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
 function renderAddFields(){
@@ -1635,7 +1666,7 @@ function renderAddFields(){
       + opts.map(o => '<option'+((prev[f.k] ?? f.def) === o ? ' selected' : '')+'>'+addEsc(o)+'</option>').join("") + '</select>';
   }).join("");
   const textIn = document.getElementById("addText");
-  textIn.style.display = p.noText ? "none" : "";   // 聖誕雷雕是固定圖,不用填字
+  textIn.style.display = p.noText ? "none" : "";   // 聖誕/新年雷雕是固定圖,不用填字
   if (p.noText) textIn.value = "";
   if (p.maxText){ textIn.maxLength = p.maxText; textIn.placeholder = "刻印文字(最多 "+p.maxText+" 字)"; }
   else { textIn.removeAttribute("maxlength"); textIn.placeholder = "刻印文字"; }
@@ -2040,6 +2071,11 @@ function currentResults(){
       return [{order:o, icon:null, svg:x ? x.svg : "", w:x ? x.w : 1, h:x ? x.h : 1, fixed:true, template:o.pattern+" Merry Christmas"}
               ].map(r => x ? r : {...r, missing:o.pattern || "聖誕圖案"});
     }
+    if (o.fnCategory === "新年雷雕"){
+      const x = buildNewyearSvg(o, settings);
+      return [{order:o, icon:null, svg:x ? x.svg : "", w:x ? x.w : 1, h:x ? x.h : 1, fixed:true, fixedText:o.pattern, wMM:x && x.wMM, template:"新年 "+o.pattern}
+              ].map(r => x ? r : {...r, missing:o.pattern || "新年吉祥話"});
+    }
     /* 星座小卡:一筆訂單 = 正面(客人文字)＋背面(中文固定面)兩張 */
     if (o.fnCategory === "星座小卡"){
       return ["front","back"].map(side => {
@@ -2109,7 +2145,7 @@ function render(){
     const meta = [r.fixed ? r.order.pattern : r.template || r.order.zodiac, r.order.color, r.order.qty>1 ? "x"+r.order.qty : ""].filter(Boolean).join(" · ");
     const idTag = r.order.orderId ? " #"+r.order.orderId.slice(-6) : "";
     info.innerHTML = '<div class="t"></div><div class="m"></div>';
-    info.querySelector(".t").textContent = r.cardSide === "back" ? "(中文面·固定)" : r.fixed ? "Merry Christmas" : r.order.text || (r.template ? "("+r.template+" 無文字)" : (r.order.zodiac ? "("+r.order.zodiac+" 僅圖案)" : "(無文字)"));
+    info.querySelector(".t").textContent = r.cardSide === "back" ? "(中文面·固定)" : r.fixed ? (r.fixedText || "Merry Christmas") : r.order.text || (r.template ? "("+r.template+" 無文字)" : (r.order.zodiac ? "("+r.order.zodiac+" 僅圖案)" : "(無文字)"));
     info.querySelector(".m").innerHTML = esc(meta) + "<br>" + esc(r.order.name + idTag);
 
     const warn = [];
@@ -2501,6 +2537,10 @@ function currentSimSvgInfo(){
   if (simPatternSrc === "upload"){
     return simUploadedSvg ? simUploadedSvg.text : null;
   }
+  if (simPatternSrc === "newyear"){
+    const x = buildNewyearSvg({pattern:document.getElementById("simNewyearSelect").value}, {bgTransparent:true});
+    return x ? x.svg : null;
+  }
   if (simPatternSrc === "text"){
     const manualText = document.getElementById("simText").value.trim();
     if (!manualText) return null;
@@ -2712,12 +2752,34 @@ document.getElementById("simPatternSrcChips").querySelectorAll(".btn-sm").forEac
     document.getElementById("simSrcOrders").style.display = simPatternSrc === "orders" ? "" : "none";
     document.getElementById("simSrcText").style.display = simPatternSrc === "text" ? "" : "none";
     document.getElementById("simSrcUpload").style.display = simPatternSrc === "upload" ? "" : "none";
+    document.getElementById("simSrcNewyear").style.display = simPatternSrc === "newyear" ? "" : "none";
     if (simPatternSrc === "orders") await loadSimOrdersForSelectedDate();
+    if (simPatternSrc === "newyear"){ applyNewyearSimPreset(document.getElementById("simNewyearSelect").value); return; }
     updateSimDecal();
   });
 });
 document.getElementById("simLoadDate").addEventListener("click", loadSimOrdersForSelectedDate);
-document.getElementById("simSourceSelect").addEventListener("change", updateSimDecal);
+document.getElementById("simSourceSelect").addEventListener("change", () => {
+  const r = currentResults()[document.getElementById("simSourceSelect").value];
+  if (r && r.order.fnCategory === "新年雷雕") applyNewyearSimPreset(r.order.pattern);
+  else updateSimDecal();
+});
+/* 新年雷雕:木片底座、圖案照實際寬度(約 43mm)、放在木片下半部(中心往前 18mm,7cm 木片邊緣還留約 2mm) */
+const NEWYEAR_SIM_Z = 18;
+function applyNewyearSimPreset(pattern){
+  const x = buildNewyearSvg({pattern}, {bgTransparent:true});
+  if (simMode !== "wood") setSimMode("wood");
+  if (x){ simSizeAxis = "w"; simSizeMM = Math.round(x.wMM*10)/10; }
+  simWoodOffsetX = 0; simWoodOffsetZ = NEWYEAR_SIM_Z;
+  document.getElementById("simWoodX").value = 0; document.getElementById("simWoodXVal").textContent = 0;
+  document.getElementById("simWoodZ").value = NEWYEAR_SIM_Z; document.getElementById("simWoodZVal").textContent = NEWYEAR_SIM_Z;
+  updateSimDecal();
+}
+(() => {
+  const sel = document.getElementById("simNewyearSelect");
+  sel.innerHTML = newyearKeys().map(k => '<option>'+k+'</option>').join("");
+  sel.addEventListener("change", () => applyNewyearSimPreset(sel.value));
+})();
 document.getElementById("simText").addEventListener("input", updateSimDecal);
 document.getElementById("simSvgInput").addEventListener("change", async function(){
   const f = this.files[0]; this.value = "";
