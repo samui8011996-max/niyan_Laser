@@ -1088,7 +1088,11 @@ function esc(t){ return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/
 function findIconKey(zodiac){
   if (!zodiac) return null;
   if (library[zodiac]) return zodiac;
-  return Object.keys(library).find(k => k.includes(zodiac) || zodiac.includes(k)) || null;
+  /* 摩羯/魔羯、白羊/牡羊、天平/天秤:訂單寫法跟圖案庫名稱不同時,換成圖案庫的寫法再找 */
+  const alias = ZODIAC_ALIAS[zodiac] || Object.keys(ZODIAC_ALIAS).find(k => ZODIAC_ALIAS[k] === zodiac);
+  if (alias && library[alias]) return alias;
+  const z2 = zodiac.replace("摩羯","魔羯").replace("白羊","牡羊").replace("天平","天秤");
+  return Object.keys(library).find(k => k.includes(zodiac) || zodiac.includes(k) || k.includes(z2) || z2.includes(k)) || null;
 }
 function findIcon(zodiac){
   const key = findIconKey(zodiac);
