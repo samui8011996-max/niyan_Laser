@@ -3146,7 +3146,7 @@ function foRenderList(){
     return `<label class="fo-row${r.id === foPreviewId ? " on" : ""}" data-id="${r.id}">
       <input type="checkbox" class="fo-pick" value="${r.id}" ${r.printed_at ? "" : "checked"}>
       <span>第 ${r.id} 號 · ${escapeHtml(c.gradeName || "")}<small>${escapeHtml(r.email)}</small>
-      <small>${r.printed_at ? "已印 " + foTime(r.printed_at) + (r.order_no ? " · " + escapeHtml(r.order_no) : "") : "未印"} · 抽 ${r.draws} 次</small></span>
+      <small>${r.printed_at ? "已印 " + foTime(r.printed_at) + (r.order_no ? " · " + escapeHtml(r.order_no) : "") : "未印"}</small></span>
     </label>`;
   }).join("") : `<div class="fo-row" style="cursor:default;color:var(--muted)">${foRows.length ? "全部都印過了,切到「全部」可以看已印的" : "沒有找到籤"}</div>`;
 }
