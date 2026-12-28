@@ -8,8 +8,6 @@
 <link rel="shortcut icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500&display=swap">
 <meta name="theme-color" content="#1C1A16">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -248,25 +246,26 @@
      虛線摺線只在預覽顯示,列印不輸出 */
   @font-face{font-family:'ZhongTe Yuan';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/zhongte-yuan.woff2') format('woff2');}
   .paper-sheet.fortune-size{width:150mm;height:105mm}
-  .fb{position:absolute;inset:0;overflow:hidden;color:#111;font-family:"Noto Serif TC","Noto Sans TC","Microsoft JhengHei","PingFang TC",serif;font-weight:500}
+  .fb{position:absolute;inset:0;overflow:hidden;color:#111;font-family:'jf-openhuninn',"Microsoft JhengHei","PingFang TC",sans-serif;font-weight:400}
   .fb.flip{transform:rotate(180deg)}
-  .fb .cell{position:absolute;box-sizing:border-box;padding:4mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+  .fb .cell{position:absolute;box-sizing:border-box;padding:4mm;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;overflow:hidden}
+  .fb .c-tl,.fb .c-tc,.fb .c-tr{padding-top:7mm} .fb .c-bl,.fb .c-bc,.fb .c-br{padding-top:6mm}
   .fb .c-tl{left:0;top:0;width:40mm;height:63.1mm}
   .fb .c-tc{left:40mm;top:0;width:70mm;height:63.1mm}
   .fb .c-tr{left:110mm;top:0;width:40mm;height:63.1mm}
   .fb .c-bl{left:0;top:63.1mm;width:40mm;height:41.9mm}
   .fb .c-bc{left:40mm;top:63.1mm;width:70mm;height:41.9mm}
   .fb .c-br{left:110mm;top:63.1mm;width:40mm;height:41.9mm}
-  .fb .yuan{font-family:"ZhongTe Yuan","Zen Maru Gothic","Microsoft JhengHei","PingFang TC",sans-serif;font-weight:700}
+  .fb .yuan{font-family:'jf-openhuninn',"Microsoft JhengHei",sans-serif;font-weight:400}
   .fb .no{font-size:3.2mm;letter-spacing:.4mm}
-  .fb .gr{font-size:19mm;line-height:1.05;margin:1.5mm 0 1mm;font-weight:900}
-  .fb .st{font-size:3.4mm;letter-spacing:.6mm}
+  .fb .gr{font-size:19mm;line-height:1.05;margin:1.5mm 0 1mm}
+  .fb .st{font-size:3.4mm;letter-spacing:.6mm;font-family:"Segoe UI Symbol","Microsoft JhengHei",sans-serif}
   .fb .say{margin-top:3mm;font-size:3.1mm;line-height:1.5}
   .fb .say b{display:block;font-size:3.2mm;margin-bottom:.6mm}
-  .fb .hd{font-size:5mm;margin-bottom:2.5mm}
+  .fb .hd{font-size:5.5mm;line-height:1;margin-bottom:2.5mm}
   .fb .it{font-size:3.3mm;line-height:1.55}
-  .fb .cat{font-size:4mm}
-  .fb .cst{font-size:2.8mm;letter-spacing:.4mm;margin:.6mm 0 1.6mm}
+  .fb .cat{font-size:4.6mm;line-height:1}
+  .fb .cst{font-size:2.8mm;line-height:1;letter-spacing:.4mm;margin:1.6mm 0 2mm;font-family:"Segoe UI Symbol","Microsoft JhengHei",sans-serif}
   .fb .tx,.fb .say,.fb .it{text-wrap:balance}
   .fb .tx{font-size:3.1mm;line-height:1.5}
   .fb-guide{position:absolute;inset:0;pointer-events:none}
@@ -3056,7 +3055,7 @@ async function printPaper(){
     const allText = root.textContent;
     try {
       await Promise.race([
-        Promise.all(['700 10px "ZhongTe Yuan"', '900 10px "ZhongTe Yuan"', '500 10px "Noto Serif TC"'].map(f => document.fonts.load(f, allText))),
+        Promise.all(["400 10px 'jf-openhuninn'"].map(f => document.fonts.load(f, allText))),
         new Promise(ok => setTimeout(ok, 4000))
       ]);
     } catch (_){}
