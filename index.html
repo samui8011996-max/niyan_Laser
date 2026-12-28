@@ -259,6 +259,7 @@
   .fb .yuan{font-family:'jf-openhuninn',"Microsoft JhengHei",sans-serif;font-weight:400}
   .fb .no{font-size:3.2mm;letter-spacing:.4mm}
   .fb .gr{font-size:19mm;line-height:1.05;margin:1.5mm 0 1mm}
+  .fb .gr-img{height:23mm;max-width:62mm;object-fit:contain;margin:2mm 0 1.5mm}
   .fb .st{font-size:3.4mm;letter-spacing:.6mm;font-family:"Segoe UI Symbol","Microsoft JhengHei",sans-serif}
   .fb .say{margin-top:3mm;font-size:3.1mm;line-height:1.5}
   .fb .say b{display:block;font-size:3.2mm;margin-bottom:.6mm}
@@ -646,19 +647,26 @@
             <input id="foKey" type="password" placeholder="第一次輸入後會記在這台電腦" autocomplete="off">
           </div>
           <div class="blk">
-            <label>客人信箱(可整欄貼上,一行一個)</label>
-            <textarea id="foEmails" rows="4" placeholder="例如:abc@gmail.com"></textarea>
-            <button class="btn-sm" type="button" id="foLoad" style="margin-top:8px">查詢詩籤</button>
-            <div class="fo-status" id="foStatus">貼上下單客人的信箱,查他在新年村抽到的籤。沒貼信箱會列出最近 200 筆。</div>
-          </div>
-          <div class="blk">
-            <label>查到的籤(勾選的會一起印,點一列可預覽)</label>
+            <label>資料庫裡登記的籤(勾選的會一起印,點一列可預覽)</label>
+            <div class="chiprow" id="foFilter">
+              <button class="btn-sm active" type="button" data-f="todo">未印</button>
+              <button class="btn-sm" type="button" data-f="all">全部</button>
+              <button class="btn-sm" type="button" id="foReload">↻ 重新整理</button>
+              <button class="btn-sm" type="button" id="foAll">全選</button>
+              <button class="btn-sm" type="button" id="foNone">全不選</button>
+            </div>
+            <div class="fo-status" id="foStatus">輸入密碼後會自動載入最近 200 支籤。</div>
             <div class="fo-list" id="foList"></div>
             <div class="chiprow" style="margin-top:8px">
               <button class="btn-sm" type="button" id="foMark">標記已印</button>
               <button class="btn-sm" type="button" id="foUnmark">取消已印</button>
             </div>
             <p class="hint" style="margin:6px 0 0">標記已印後,客人就不能再換籤(跟出貨小幫手同步)。</p>
+            <details style="margin-top:10px">
+              <summary class="hint" style="cursor:pointer">只找某幾位客人(貼信箱,選用)</summary>
+              <textarea id="foEmails" rows="3" placeholder="可整欄貼上,一行一個" style="margin-top:6px"></textarea>
+              <button class="btn-sm" type="button" id="foLoad" style="margin-top:6px">用信箱查詢</button>
+            </details>
           </div>
           <div class="blk">
             <label class="pill-toggle">
@@ -3038,6 +3046,7 @@ function switchPaperMode(mode){
   document.getElementById("paperPanelLabel").style.display = mode === "label" ? "" : "none";
   document.getElementById("paperPanelCard").style.display = mode === "card" ? "" : "none";
   document.getElementById("paperPanelFortune").style.display = mode === "fortune" ? "" : "none";
+  if (mode === "fortune" && !foLoaded && document.getElementById("foKey").value.trim()) foLoad(false);
   document.getElementById("paperPageSize").textContent =
     mode === "card" ? "@page{size:150mm 100mm;margin:0}" : mode === "fortune" ? "@page{size:150mm 105mm;margin:0}" : "@page{size:100mm 150mm;margin:0}";
   renderPaperPreview();
@@ -3059,6 +3068,7 @@ async function printPaper(){
         new Promise(ok => setTimeout(ok, 4000))
       ]);
     } catch (_){}
+    await Promise.all([...root.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
     const oldTitle = document.title;
     document.title = "喵神詩籤 " + rows.length + " 張";
     const restore = () => { document.title = oldTitle; window.removeEventListener("afterprint", restore); };
@@ -3110,7 +3120,7 @@ document.getElementById("labelChips").addEventListener("click", e => {
 /* ── 喵神詩籤:讀新年村抽籤遊戲(game 資料庫 fortune_draws)的籤,印 10×15cm 小卡背面 ──
    走出貨小幫手的 API(getFortunes / markFortunePrinted),要遊戲名單密碼 LEADS_KEY */
 const FO_KEY_STORE = "laser-leads-key";
-let foRows = [], foPreviewId = null;
+let foRows = [], foPreviewId = null, foFilterMode = "todo", foLoaded = false, foByEmail = false;
 document.getElementById("foKey").value = localStorage.getItem(FO_KEY_STORE) || "";
 function foSetStatus(msg, err){ const el = document.getElementById("foStatus"); el.textContent = msg; el.classList.toggle("err", !!err); }
 function foParseEmails(text){
@@ -3130,17 +3140,24 @@ function foPicked(){
   const ids = [...document.querySelectorAll(".fo-pick:checked")].map(i => Number(i.value));
   return foRows.filter(r => ids.includes(r.id));
 }
-function foPreviewRow(){ return foRows.find(r => r.id === foPreviewId) || foPicked()[0] || foRows[0] || null; }
+function foPreviewRow(){ return foRows.find(r => r.id === foPreviewId) || foPicked()[0] || foRows.find(r => !r.printed_at) || foRows[0] || null; }
 function foRenderList(){
   const box = document.getElementById("foList");
-  box.innerHTML = foRows.length ? foRows.map(r => {
+  const shown = foRows.filter(r => foFilterMode === "all" || !r.printed_at);
+  box.innerHTML = shown.length ? shown.map(r => {
     const c = r.card || {};
     return `<label class="fo-row${r.id === foPreviewId ? " on" : ""}" data-id="${r.id}">
       <input type="checkbox" class="fo-pick" value="${r.id}" ${r.printed_at ? "" : "checked"}>
-      <span>第 ${r.id} 號 · ${escapeHtml(c.gradeName || "")}<small>${escapeHtml(r.email)}</small>
+      <span>第 ${r.id} 號 · ${escapeHtml(({"吉":"小吉","超吉":"超大吉"})[c.gradeName] || c.gradeName || "")}<small>${escapeHtml(r.email)}</small>
       <small>${r.printed_at ? "已印 " + foTime(r.printed_at) + (r.order_no ? " · " + escapeHtml(r.order_no) : "") : "未印"} · 抽 ${r.draws} 次</small></span>
     </label>`;
-  }).join("") : '<div class="fo-row" style="cursor:default;color:var(--muted)">沒有找到籤</div>';
+  }).join("") : `<div class="fo-row" style="cursor:default;color:var(--muted)">${foRows.length ? "全部都印過了,切到「全部」可以看已印的" : "沒有找到籤"}</div>`;
+}
+/* 籤等字用描好的 SVG(grade/,跟新年村 public/assets/newyear/grade-*.svg 同一套);舊籤的「吉」當小吉、「超吉」當超大吉 */
+const FO_GRADE_SVG = { "小吉":"xiaoji", "吉":"xiaoji", "中吉":"zhongji", "大吉":"daji", "超大吉":"chaodaji", "超吉":"chaodaji" };
+function foGradeHtml(name){
+  const k = FO_GRADE_SVG[name];
+  return k ? `<img class="gr-img" src="grade/grade-${k}.svg" alt="${escapeHtml(name)}">` : `<div class="gr yuan">${escapeHtml(name || "")}</div>`;
 }
 /* 明信片背面 6 格:上排 宜｜籤號+籤等+喵神曰｜忌;下排 財運｜人際｜健康 */
 function fortuneCardHtml(r){
@@ -3155,7 +3172,7 @@ function fortuneCardHtml(r){
     ${list("c-tl", "宜", c.yi)}
     <div class="cell c-tc">
       <div class="no yuan">喵神廟　第 ${r.id} 號籤</div>
-      <div class="gr yuan">${e(c.gradeName || "")}</div>
+      ${foGradeHtml(c.gradeName)}
       <div class="st">${star(c.grade)}</div>
       ${c.say ? `<div class="say"><b class="yuan">喵神曰</b>${e(c.say)}</div>` : ""}
     </div>
@@ -3163,19 +3180,22 @@ function fortuneCardHtml(r){
     ${cat("c-bl", "財運")}${cat("c-bc", "人際")}${cat("c-br", "健康")}
   </div>`;
 }
-async function foLoad(){
-  const emails = foParseEmails(document.getElementById("foEmails").value);
-  foSetStatus("查詢中…");
+/* byEmail=false:直接列資料庫最近 200 支(更新時間新的在前);true:只查貼上的信箱 */
+async function foLoad(byEmail){
+  if (typeof byEmail === "boolean") foByEmail = byEmail;
+  const emails = foByEmail ? foParseEmails(document.getElementById("foEmails").value) : [];
+  if (foByEmail && !emails.length) return foSetStatus("先貼上信箱", true);
+  foSetStatus("載入中…");
   try {
     const d = await foCall("getFortunes", { emails });
+    foLoaded = true;
     foRows = d.rows || [];
     if (emails.length) foRows.sort((a, b) => emails.indexOf(a.email) - emails.indexOf(b.email));
-    foPreviewId = foRows.length ? foRows[0].id : null;
+    if (!foRows.some(r => r.id === foPreviewId)) foPreviewId = (foRows.find(r => !r.printed_at) || foRows[0] || {}).id ?? null;
     foRenderList(); renderPaperPreview();
     const printed = foRows.filter(r => r.printed_at).length;
-    foSetStatus(`找到 ${foRows.length} 支籤(已印 ${printed})` +
-      (d.missing && d.missing.length ? ` · 沒抽過籤的信箱:${d.missing.join("、")}` : "") +
-      (emails.length ? "" : " · 沒貼信箱,列出最近 200 筆"), !!(d.missing && d.missing.length));
+    foSetStatus((emails.length ? `用信箱查到 ${foRows.length} 支` : `資料庫最近 ${foRows.length} 支`) + `:未印 ${foRows.length - printed}、已印 ${printed}` +
+      (d.missing && d.missing.length ? ` · 沒抽過籤的信箱:${d.missing.join("、")}` : ""), !!(d.missing && d.missing.length));
   } catch (err){ foSetStatus(err.message, true); }
 }
 async function foMark(undo){
@@ -3185,10 +3205,20 @@ async function foMark(undo){
   try {
     await foCall("markFortunePrinted", { ids: rows.map(r => r.id), undo: !!undo });
     foSetStatus(`${undo ? "已取消" : "已標記"} ${rows.length} 支`);
-    foLoad();
+    foLoad();   // 沿用上一次的查法(資料庫或信箱)
   } catch (err){ foSetStatus(err.message, true); }
 }
-document.getElementById("foLoad").addEventListener("click", foLoad);
+document.getElementById("foLoad").addEventListener("click", () => foLoad(true));
+document.getElementById("foReload").addEventListener("click", () => foLoad(false));
+document.getElementById("foAll").addEventListener("click", () => { document.querySelectorAll(".fo-pick").forEach(i => i.checked = true); });
+document.getElementById("foNone").addEventListener("click", () => { document.querySelectorAll(".fo-pick").forEach(i => i.checked = false); });
+document.getElementById("foFilter").addEventListener("click", e => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  foFilterMode = b.dataset.f;
+  document.querySelectorAll("#foFilter [data-f]").forEach(x => x.classList.toggle("active", x === b));
+  foRenderList();
+});
+document.getElementById("foKey").addEventListener("change", () => { if (document.getElementById("foKey").value.trim()) foLoad(false); });
 document.getElementById("foShowBg").addEventListener("change", renderPaperPreview);
 document.getElementById("foFlip").addEventListener("change", renderPaperPreview);
 document.getElementById("foMark").addEventListener("click", () => foMark(false));
