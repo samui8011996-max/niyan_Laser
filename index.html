@@ -269,6 +269,11 @@
   .fb .cst{font-size:2.8mm;line-height:1;letter-spacing:.4mm;margin:1.6mm 0 2mm;font-family:"Segoe UI Symbol","Microsoft JhengHei",sans-serif}
   .fb .tx,.fb .say,.fb .it{text-wrap:balance}
   .fb .tx{font-size:3.1mm;line-height:1.5}
+  .fb .rc{display:flex;justify-content:center;gap:.8mm}
+  .fb .rc i{font-style:normal;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#C8312B;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;width:8.5mm;height:8.5mm;font-size:5mm;line-height:1}
+  .fb .cat.rc i{width:6.8mm;height:6.8mm;font-size:4mm}
+  .fb .say b.rc{display:flex;margin-bottom:1.2mm}
+  .fb .say b.rc i{width:5.6mm;height:5.6mm;font-size:3.3mm}
   .fb-guide{position:absolute;inset:0;pointer-events:none}
   .fb-guide i{position:absolute;border:0 dashed #E06A5A}
   .fb-guide .v1{left:40mm;top:0;bottom:0;border-left-width:.3mm}
@@ -3156,8 +3161,9 @@ function fortuneCardHtml(r){
   const e = escapeHtml;
   const star = n => "★★★★★".slice(0, n || 0) + "☆☆☆☆☆".slice(0, 5 - (n || 0));
   const line = name => (c.lines || []).find(l => l.name === name) || {};
-  const cat = (cls, name) => { const l = line(name); return `<div class="cell ${cls}"><div class="cat yuan">${name}</div><div class="cst">${star(l.stars)}</div><div class="tx">${e(l.text || "")}</div></div>`; };
-  const list = (cls, title, arr) => `<div class="cell ${cls}"><div class="hd yuan">${title}</div>${(arr || []).map(t => `<div class="it">${e(t)}</div>`).join("")}</div>`;
+  const rc = t => [...t].map(ch => `<i>${ch}</i>`).join("");   // 一字一個紅圓圈(復古章)
+  const cat = (cls, name) => { const l = line(name); return `<div class="cell ${cls}"><div class="cat yuan rc" aria-label="${name}">${rc(name)}</div><div class="cst">${star(l.stars)}</div><div class="tx">${e(l.text || "")}</div></div>`; };
+  const list = (cls, title, arr) => `<div class="cell ${cls}"><div class="hd yuan rc" aria-label="${title}">${rc(title)}</div>${(arr || []).map(t => `<div class="it">${e(t)}</div>`).join("")}</div>`;
   const flip = document.getElementById("foFlip")?.checked ? " flip" : "";
   return `<div class="fb${flip}">
     ${list("c-tl", "宜", c.yi)}
@@ -3165,7 +3171,7 @@ function fortuneCardHtml(r){
       <div class="no yuan">喵神廟　第 ${r.id} 號籤</div>
       ${foGradeHtml(c.gradeName)}
       <div class="st">${star(c.grade)}</div>
-      ${c.say ? `<div class="say"><b class="yuan">喵神曰</b>${e(c.say)}</div>` : ""}
+      ${c.say ? `<div class="say"><b class="yuan rc" aria-label="喵神曰">${rc("喵神曰")}</b>${e(c.say)}</div>` : ""}
     </div>
     ${list("c-tr", "忌", c.ji)}
     ${cat("c-bl", "財運")}${cat("c-bc", "人際")}${cat("c-br", "健康")}
