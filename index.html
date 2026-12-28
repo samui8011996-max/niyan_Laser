@@ -241,6 +241,29 @@
      列印/另存 PDF 時一定要排除,不然會把底圖也印上去,跟色紙疊兩層。 */
   .paper-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
   @media print{ .paper-bg{ display:none !important } }
+  /* 喵神詩籤(新年村抽籤遊戲):沿用出貨小幫手的小卡背面版型 10×15cm */
+  .fc{position:absolute;inset:0;box-sizing:border-box;padding:9mm 8mm 7mm;display:flex;flex-direction:column;
+    font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:#4A3F35}
+  .fc .no{text-align:center;font-size:9pt;letter-spacing:2pt;color:#757575}
+  .fc .gr{text-align:center;font-size:30pt;font-weight:700;letter-spacing:6pt;color:#B3302E;margin:1mm 0 3mm}
+  .fc .gr small{display:block;font-size:12pt;letter-spacing:2pt;color:#C9A15B;margin-top:-1mm}
+  .fc .ln{display:flex;gap:3mm;padding:3mm 0;border-top:0.3mm dashed #D8C7A8;font-size:11pt;line-height:1.6}
+  .fc .ln b{flex:0 0 17mm;color:#8B603A}
+  .fc .ln i{display:block;font-style:normal;font-size:7.5pt;color:#C9A15B;letter-spacing:0.5pt}
+  .fc .yj{display:flex;gap:3mm;padding:3mm 0;border-top:0.3mm dashed #D8C7A8;font-size:10.5pt;line-height:1.7}
+  .fc .yj div{flex:1}
+  .fc .yj b{display:inline-block;width:5mm;height:5mm;line-height:5mm;margin-right:1.5mm;border-radius:50%;text-align:center;color:#fff;font-size:7.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .fc .y{background:#4F7A5A} .fc .j{background:#B3302E}
+  .fc .say{margin-top:1mm;padding:3mm;border-radius:2mm;background:#F1E8D6;font-size:10.5pt;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .fc .ft{margin-top:auto;text-align:center;font-size:8pt;letter-spacing:1.5pt;color:#BCA17F}
+  .fo-list{max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;margin-top:8px}
+  .paper-panel .fo-row{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text);letter-spacing:0;margin:0;cursor:pointer}
+  .paper-panel .fo-row input{width:auto;flex:none;margin:2px 0 0}
+  .paper-panel .fo-row:last-child{border-bottom:none}
+  .paper-panel .fo-row.on{background:var(--panel2)}
+  .paper-panel .fo-row small{display:block;color:var(--muted);font-size:11px}
+  .fo-status{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .fo-status.err{color:#E57373}
   .card-sheet{position:absolute;inset:0;box-sizing:border-box;padding:8mm 10mm 11mm;
     font-family:'PingFang TC','Microsoft JhengHei',sans-serif;color:#111;
     display:flex;flex-direction:column}
@@ -271,7 +294,8 @@
     html, body{margin:0 !important;padding:0 !important;height:auto !important}
     body > *:not(#printRoot){display:none !important}
     #printRoot{display:block !important}
-    #printRoot .paper-sheet{margin:0;box-shadow:none}
+    #printRoot .paper-sheet{margin:0;box-shadow:none;break-after:page}
+    #printRoot .paper-sheet:last-child{break-after:auto}
   }
 </style>
 <style id="paperPageSize">@page{size:100mm 150mm;margin:0}</style>
@@ -502,6 +526,7 @@
     <div class="chiprow" id="paperModeChips">
       <button class="btn-sm active" data-mode="label">標籤列</button>
       <button class="btn-sm" data-mode="card">祝賀卡</button>
+      <button class="btn-sm" data-mode="fortune">喵神詩籤</button>
     </div>
 
     <div class="paper-layout" style="margin-top:16px">
@@ -594,6 +619,27 @@
               <span class="lbl">預覽墊底色紙(賀卡色紙.png)</span>
             </label>
             <p class="hint" style="margin:6px 0 0">只在螢幕預覽時墊底參考,實際紙張本身就已印好底色,<b>列印/另存 PDF 不會輸出這張底圖</b>。</p>
+          </div>
+        </div>
+        <div id="paperPanelFortune" style="display:none">
+          <div class="blk">
+            <label>遊戲名單密碼(LEADS_KEY,跟出貨小幫手同一把)</label>
+            <input id="foKey" type="password" placeholder="第一次輸入後會記在這台電腦" autocomplete="off">
+          </div>
+          <div class="blk">
+            <label>客人信箱(可整欄貼上,一行一個)</label>
+            <textarea id="foEmails" rows="4" placeholder="例如:abc@gmail.com"></textarea>
+            <button class="btn-sm" type="button" id="foLoad" style="margin-top:8px">查詢詩籤</button>
+            <div class="fo-status" id="foStatus">貼上下單客人的信箱,查他在新年村抽到的籤。沒貼信箱會列出最近 200 筆。</div>
+          </div>
+          <div class="blk">
+            <label>查到的籤(勾選的會一起印,點一列可預覽)</label>
+            <div class="fo-list" id="foList"></div>
+            <div class="chiprow" style="margin-top:8px">
+              <button class="btn-sm" type="button" id="foMark">標記已印</button>
+              <button class="btn-sm" type="button" id="foUnmark">取消已印</button>
+            </div>
+            <p class="hint" style="margin:6px 0 0">標記已印後,客人就不能再換籤(跟出貨小幫手同步)。</p>
           </div>
         </div>
       </div>
@@ -2877,6 +2923,13 @@ function autoLabelFontMM(text, rows){
 function renderPaperPreview(){
   const sheet = document.getElementById("paperSheet");
   if (!sheet) return;
+  if (paperMode === "fortune"){
+    sheet.className = "paper-sheet label-size";
+    const r = foPreviewRow();
+    sheet.innerHTML = r ? fortuneCardHtml(r)
+      : '<div class="fc" style="align-items:center;justify-content:center;color:#999;font-size:11pt">查詢後點一支籤來預覽</div>';
+    return;
+  }
   if (paperMode === "label"){
     sheet.className = "paper-sheet label-size";
     const text = document.getElementById("labelText").value || "";
@@ -2950,8 +3003,9 @@ function switchPaperMode(mode){
   });
   document.getElementById("paperPanelLabel").style.display = mode === "label" ? "" : "none";
   document.getElementById("paperPanelCard").style.display = mode === "card" ? "" : "none";
+  document.getElementById("paperPanelFortune").style.display = mode === "fortune" ? "" : "none";
   document.getElementById("paperPageSize").textContent =
-    mode === "label" ? "@page{size:100mm 150mm;margin:0}" : "@page{size:150mm 100mm;margin:0}";
+    mode === "card" ? "@page{size:150mm 100mm;margin:0}" : "@page{size:100mm 150mm;margin:0}";
   renderPaperPreview();
 }
 
@@ -2959,6 +3013,18 @@ function printPaper(){
   renderPaperPreview();
   const root = document.getElementById("printRoot");
   root.innerHTML = "";
+  if (paperMode === "fortune"){
+    const rows = foPicked();
+    if (!rows.length){ foSetStatus("先勾選要印的籤", true); return; }
+    root.innerHTML = rows.map(r => `<div class="paper-sheet label-size">${fortuneCardHtml(r)}</div>`).join("");
+    const oldTitle = document.title;
+    document.title = "喵神詩籤 " + rows.length + " 張";
+    const restore = () => { document.title = oldTitle; window.removeEventListener("afterprint", restore); };
+    window.addEventListener("afterprint", restore);
+    window.print();
+    foSetStatus(`已開啟 ${rows.length} 張的列印視窗;印好後按「標記已印」`);
+    return;
+  }
   const clone = document.getElementById("paperSheet").cloneNode(true);
   clone.removeAttribute("id");
   root.appendChild(clone);
@@ -2997,6 +3063,89 @@ document.getElementById("labelChips").addEventListener("click", e => {
 });
 ["labelText","labelRows"].forEach(id => {
   document.getElementById(id).addEventListener("input", renderPaperPreview);
+});
+
+/* ── 喵神詩籤:讀新年村抽籤遊戲(game 資料庫 fortune_draws)的籤,印 10×15cm 小卡背面 ──
+   走出貨小幫手的 API(getFortunes / markFortunePrinted),要遊戲名單密碼 LEADS_KEY */
+const FO_KEY_STORE = "laser-leads-key";
+let foRows = [], foPreviewId = null;
+document.getElementById("foKey").value = localStorage.getItem(FO_KEY_STORE) || "";
+function foSetStatus(msg, err){ const el = document.getElementById("foStatus"); el.textContent = msg; el.classList.toggle("err", !!err); }
+function foParseEmails(text){
+  return [...new Set((String(text).match(/[^\s@,;，;"'<>()]+@[^\s@,;，;"'<>()]+\.[^\s@,;，;"'<>()]{2,}/g) || []).map(e => e.toLowerCase()))];
+}
+async function foCall(action, extra){
+  const key = document.getElementById("foKey").value.trim();
+  if (!key) throw new Error("請先輸入遊戲名單密碼");
+  const res = await fetch(LASER_API, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify({ action, key, ...extra }) });
+  const d = await res.json();
+  if (!d.ok){ if (d.badKey) localStorage.removeItem(FO_KEY_STORE); throw new Error(d.error || "查詢失敗"); }
+  localStorage.setItem(FO_KEY_STORE, key);
+  return d;
+}
+function foTime(ms){ if (!ms) return ""; const d = new Date(ms); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
+function foPicked(){
+  const ids = [...document.querySelectorAll(".fo-pick:checked")].map(i => Number(i.value));
+  return foRows.filter(r => ids.includes(r.id));
+}
+function foPreviewRow(){ return foRows.find(r => r.id === foPreviewId) || foPicked()[0] || foRows[0] || null; }
+function foRenderList(){
+  const box = document.getElementById("foList");
+  box.innerHTML = foRows.length ? foRows.map(r => {
+    const c = r.card || {};
+    return `<label class="fo-row${r.id === foPreviewId ? " on" : ""}" data-id="${r.id}">
+      <input type="checkbox" class="fo-pick" value="${r.id}" ${r.printed_at ? "" : "checked"}>
+      <span>第 ${r.id} 號 · ${escapeHtml(c.gradeName || "")}<small>${escapeHtml(r.email)}</small>
+      <small>${r.printed_at ? "已印 " + foTime(r.printed_at) + (r.order_no ? " · " + escapeHtml(r.order_no) : "") : "未印"} · 抽 ${r.draws} 次</small></span>
+    </label>`;
+  }).join("") : '<div class="fo-row" style="cursor:default;color:var(--muted)">沒有找到籤</div>';
+}
+function fortuneCardHtml(r){
+  const c = r.card || { lines:[], yi:[], ji:[] };
+  const star = n => "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n);
+  const e = escapeHtml;
+  return `<div class="fc">
+    <div class="no">喵神廟　第 ${r.id} 號籤</div>
+    <div class="gr">${e(c.gradeName)}<small>${star(c.grade)}</small></div>
+    ${(c.lines || []).map(l => `<div class="ln"><b>${e(l.name)}<i>${star(l.stars)}</i></b><span>${e(l.text)}</span></div>`).join("")}
+    <div class="yj"><div><b class="y">宜</b>${(c.yi || []).map(e).join("<br>")}</div><div><b class="j">忌</b>${(c.ji || []).map(e).join("<br>")}</div></div>
+    <div class="say">喵神曰　${e(c.say)}</div>
+    <div class="ft">niyan-cement.com</div>
+  </div>`;
+}
+async function foLoad(){
+  const emails = foParseEmails(document.getElementById("foEmails").value);
+  foSetStatus("查詢中…");
+  try {
+    const d = await foCall("getFortunes", { emails });
+    foRows = d.rows || [];
+    if (emails.length) foRows.sort((a, b) => emails.indexOf(a.email) - emails.indexOf(b.email));
+    foPreviewId = foRows.length ? foRows[0].id : null;
+    foRenderList(); renderPaperPreview();
+    const printed = foRows.filter(r => r.printed_at).length;
+    foSetStatus(`找到 ${foRows.length} 支籤(已印 ${printed})` +
+      (d.missing && d.missing.length ? ` · 沒抽過籤的信箱:${d.missing.join("、")}` : "") +
+      (emails.length ? "" : " · 沒貼信箱,列出最近 200 筆"), !!(d.missing && d.missing.length));
+  } catch (err){ foSetStatus(err.message, true); }
+}
+async function foMark(undo){
+  const rows = foPicked();
+  if (!rows.length) return foSetStatus("先勾選籤", true);
+  if (undo && !confirm(`取消 ${rows.length} 支籤的「已印」?客人就又可以換籤了`)) return;
+  try {
+    await foCall("markFortunePrinted", { ids: rows.map(r => r.id), undo: !!undo });
+    foSetStatus(`${undo ? "已取消" : "已標記"} ${rows.length} 支`);
+    foLoad();
+  } catch (err){ foSetStatus(err.message, true); }
+}
+document.getElementById("foLoad").addEventListener("click", foLoad);
+document.getElementById("foMark").addEventListener("click", () => foMark(false));
+document.getElementById("foUnmark").addEventListener("click", () => foMark(true));
+document.getElementById("foList").addEventListener("click", e => {
+  const row = e.target.closest(".fo-row[data-id]"); if (!row) return;
+  foPreviewId = Number(row.dataset.id);
+  document.querySelectorAll("#foList .fo-row").forEach(x => x.classList.toggle("on", x === row));
+  renderPaperPreview();
 });
 document.getElementById("labelAutoSize").addEventListener("change", renderPaperPreview);
 document.getElementById("labelFontSize").addEventListener("input", () => {
