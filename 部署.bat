@@ -14,6 +14,9 @@ copy /y default-*.js "%OUT%" >nul
 copy /y favicon.png "%OUT%" >nul
 copy /y manifest.webmanifest "%OUT%" >nul
 copy /y 賀卡色紙.png "%OUT%" >nul
+copy /y 詩籤底圖.png "%OUT%" >nul
+mkdir "%OUT%\fonts"
+copy /y fonts\zhongte-yuan.woff2 "%OUT%\fonts" >nul
 
 echo 上傳中...
 cd /d "%OUT%"

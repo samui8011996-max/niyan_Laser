@@ -8,6 +8,8 @@
 <link rel="shortcut icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500&display=swap">
 <meta name="theme-color" content="#1C1A16">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -241,21 +243,26 @@
      列印/另存 PDF 時一定要排除,不然會把底圖也印上去,跟色紙疊兩層。 */
   .paper-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
   @media print{ .paper-bg{ display:none !important } }
-  /* 喵神詩籤(新年村抽籤遊戲):沿用出貨小幫手的小卡背面版型 10×15cm */
-  .fc{position:absolute;inset:0;box-sizing:border-box;padding:9mm 8mm 7mm;display:flex;flex-direction:column;
-    font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:#4A3F35}
-  .fc .no{text-align:center;font-size:9pt;letter-spacing:2pt;color:#757575}
-  .fc .gr{text-align:center;font-size:30pt;font-weight:700;letter-spacing:6pt;color:#B3302E;margin:1mm 0 3mm}
-  .fc .gr small{display:block;font-size:12pt;letter-spacing:2pt;color:#C9A15B;margin-top:-1mm}
-  .fc .ln{display:flex;gap:3mm;padding:3mm 0;border-top:0.3mm dashed #D8C7A8;font-size:11pt;line-height:1.6}
-  .fc .ln b{flex:0 0 17mm;color:#8B603A}
-  .fc .ln i{display:block;font-style:normal;font-size:7.5pt;color:#C9A15B;letter-spacing:0.5pt}
-  .fc .yj{display:flex;gap:3mm;padding:3mm 0;border-top:0.3mm dashed #D8C7A8;font-size:10.5pt;line-height:1.7}
-  .fc .yj div{flex:1}
-  .fc .yj b{display:inline-block;width:5mm;height:5mm;line-height:5mm;margin-right:1.5mm;border-radius:50%;text-align:center;color:#fff;font-size:7.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .fc .y{background:#4F7A5A} .fc .j{background:#B3302E}
-  .fc .say{margin-top:1mm;padding:3mm;border-radius:2mm;background:#F1E8D6;font-size:10.5pt;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .fc .ft{margin-top:auto;text-align:center;font-size:8pt;letter-spacing:1.5pt;color:#BCA17F}
+  /* 喵神詩籤(新年村抽籤遊戲):照原本 niyan_Omikuji 的輸出範本 10×15cm 直書。
+     紙本已預印橘色招財貓+水の尼 logo,只印字;座標、字級照搬原站 #printCard。
+     只有文字節點設 absolute+直書,包裹的 div 不可設(Chromium 直書高度會塌陷) */
+  @font-face{font-family:'ZhongTe Yuan';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/zhongte-yuan.woff2') format('woff2');}
+  .omk{position:absolute;inset:0;overflow:hidden;color:#000}
+  .omk .p-level,.omk .p-title,.omk .p-text{position:absolute;line-height:1;color:#000;writing-mode:vertical-rl;text-orientation:sideways;white-space:nowrap}
+  .omk .p-level{left:57.5mm;top:53mm;font-family:"ZhongTe Yuan","Zen Maru Gothic","Microsoft JhengHei","PingFang TC","Heiti TC",sans-serif;font-weight:900;font-size:21.5mm}
+  .omk .p-title{font-family:"ZhongTe Yuan","Zen Maru Gothic","Microsoft JhengHei","PingFang TC","Heiti TC",sans-serif;font-weight:700;font-size:3.5mm}
+  .omk .p-text{font-family:"Noto Serif TC","Noto Sans TC","Microsoft JhengHei","PingFang TC",serif;font-weight:500;font-size:3.15mm}
+  .omk .p-yi .p-text,.omk .p-ji .p-text{font-size:2.7mm}
+  .omk .p-yi .p-title{top:6mm;left:27.3mm}
+  .omk .yi0{top:6mm;left:20.3mm} .omk .yi1{top:6mm;left:16.55mm} .omk .yi2{top:6mm;left:12.8mm}
+  .omk .p-ji .p-title{top:117mm;left:27.3mm}
+  .omk .ji0{top:117mm;left:20.3mm} .omk .ji1{top:117mm;left:16.55mm} .omk .ji2{top:117mm;left:12.8mm}
+  .omk .p-cats > div{top:46.1mm}
+  .omk .p-money-t{left:33.7mm} .omk .p-money-v{left:30.0mm}
+  .omk .p-love-t{left:25.3mm} .omk .p-love-v{left:21.55mm}
+  .omk .p-health-t{left:16.8mm} .omk .p-health-v{left:13.1mm}
+  .omk .p-work-t{left:8.3mm} .omk .p-work-v{left:4.6mm}
+  .omk-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#999;font-size:11pt}
   .fo-list{max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;margin-top:8px}
   .paper-panel .fo-row{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text);letter-spacing:0;margin:0;cursor:pointer}
   .paper-panel .fo-row input{width:auto;flex:none;margin:2px 0 0}
@@ -640,6 +647,14 @@
               <button class="btn-sm" type="button" id="foUnmark">取消已印</button>
             </div>
             <p class="hint" style="margin:6px 0 0">標記已印後,客人就不能再換籤(跟出貨小幫手同步)。</p>
+          </div>
+          <div class="blk">
+            <label class="pill-toggle">
+              <input type="checkbox" id="foShowBg" checked>
+              <span class="track"></span>
+              <span class="lbl">預覽墊底預印紙(招財貓+水の尼)</span>
+            </label>
+            <p class="hint" style="margin:6px 0 0">版型照原本 Omikuji 網站的輸出範本,只印字;紙本已預印貓咪,<b>列印不會輸出底圖</b>。</p>
           </div>
         </div>
       </div>
@@ -2926,8 +2941,9 @@ function renderPaperPreview(){
   if (paperMode === "fortune"){
     sheet.className = "paper-sheet label-size";
     const r = foPreviewRow();
-    sheet.innerHTML = r ? fortuneCardHtml(r)
-      : '<div class="fc" style="align-items:center;justify-content:center;color:#999;font-size:11pt">查詢後點一支籤來預覽</div>';
+    const bg = document.getElementById("foShowBg").checked ? '<img class="paper-bg" src="詩籤底圖.png" alt="">' : "";
+    sheet.innerHTML = bg + (r ? fortuneCardHtml(r)
+      : '<div class="omk-empty">查詢後點一支籤來預覽</div>');
     return;
   }
   if (paperMode === "label"){
@@ -3009,7 +3025,7 @@ function switchPaperMode(mode){
   renderPaperPreview();
 }
 
-function printPaper(){
+async function printPaper(){
   renderPaperPreview();
   const root = document.getElementById("printRoot");
   root.innerHTML = "";
@@ -3017,6 +3033,14 @@ function printPaper(){
     const rows = foPicked();
     if (!rows.length){ foSetStatus("先勾選要印的籤", true); return; }
     root.innerHTML = rows.map(r => `<div class="paper-sheet label-size">${fortuneCardHtml(r)}</div>`).join("");
+    /* 字型(圓體/思源宋)還沒載完就印會變成系統字 → 先等字型 */
+    const allText = root.textContent;
+    try {
+      await Promise.race([
+        Promise.all(['700 10px "ZhongTe Yuan"', '900 10px "ZhongTe Yuan"', '500 10px "Noto Serif TC"'].map(f => document.fonts.load(f, allText))),
+        new Promise(ok => setTimeout(ok, 4000))
+      ]);
+    } catch (_){}
     const oldTitle = document.title;
     document.title = "喵神詩籤 " + rows.length + " 張";
     const restore = () => { document.title = oldTitle; window.removeEventListener("afterprint", restore); };
@@ -3100,17 +3124,25 @@ function foRenderList(){
     </label>`;
   }).join("") : '<div class="fo-row" style="cursor:default;color:var(--muted)">沒有找到籤</div>';
 }
+/* 版型照原本 Omikuji:中間大字=籤等;上方 宜、下方 忌;中段四組(右→左)財運/人際/健康/喵神曰。
+   新年村的籤比原站長,超出留白高度就自動縮字,不會跑出紙外 */
 function fortuneCardHtml(r){
   const c = r.card || { lines:[], yi:[], ji:[] };
-  const star = n => "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n);
   const e = escapeHtml;
-  return `<div class="fc">
-    <div class="no">喵神廟　第 ${r.id} 號籤</div>
-    <div class="gr">${e(c.gradeName)}<small>${star(c.grade)}</small></div>
-    ${(c.lines || []).map(l => `<div class="ln"><b>${e(l.name)}<i>${star(l.stars)}</i></b><span>${e(l.text)}</span></div>`).join("")}
-    <div class="yj"><div><b class="y">宜</b>${(c.yi || []).map(e).join("<br>")}</div><div><b class="j">忌</b>${(c.ji || []).map(e).join("<br>")}</div></div>
-    <div class="say">喵神曰　${e(c.say)}</div>
-    <div class="ft">niyan-cement.com</div>
+  const fit = (t, base, room) => { const n = [...String(t || "")].length; return n ? Math.min(base, Math.floor(room / n * 100) / 100) : base; };
+  const txt = (cls, t, base, room) => `<div class="p-text ${cls}" style="font-size:${fit(t, base, room)}mm">${e(t || "")}</div>`;
+  const line = name => ((c.lines || []).find(l => l.name === name) || {}).text || "";
+  const yi = c.yi || [], ji = c.ji || [];
+  return `<div class="omk">
+    <div class="p-level">${e(c.gradeName || "")}</div>
+    <div class="p-yi"><div class="p-title">宜</div>${[0,1,2].map(i => txt("yi" + i, yi[i], 2.7, 38)).join("")}</div>
+    <div class="p-ji"><div class="p-title">忌</div>${[0,1,2].map(i => txt("ji" + i, ji[i], 2.7, 31)).join("")}</div>
+    <div class="p-cats">
+      <div class="p-title p-work-t">喵神曰</div>${txt("p-work-v", c.say, 3.15, 66)}
+      <div class="p-title p-health-t">健康</div>${txt("p-health-v", line("健康"), 3.15, 66)}
+      <div class="p-title p-love-t">人際</div>${txt("p-love-v", line("人際"), 3.15, 66)}
+      <div class="p-title p-money-t">財運</div>${txt("p-money-v", line("財運"), 3.15, 66)}
+    </div>
   </div>`;
 }
 async function foLoad(){
@@ -3139,6 +3171,7 @@ async function foMark(undo){
   } catch (err){ foSetStatus(err.message, true); }
 }
 document.getElementById("foLoad").addEventListener("click", foLoad);
+document.getElementById("foShowBg").addEventListener("change", renderPaperPreview);
 document.getElementById("foMark").addEventListener("click", () => foMark(false));
 document.getElementById("foUnmark").addEventListener("click", () => foMark(true));
 document.getElementById("foList").addEventListener("click", e => {
