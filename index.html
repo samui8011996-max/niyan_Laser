@@ -3148,13 +3148,13 @@ function foRenderList(){
     const c = r.card || {};
     return `<label class="fo-row${r.id === foPreviewId ? " on" : ""}" data-id="${r.id}">
       <input type="checkbox" class="fo-pick" value="${r.id}" ${r.printed_at ? "" : "checked"}>
-      <span>第 ${r.id} 號 · ${escapeHtml(({"吉":"小吉","超吉":"超大吉"})[c.gradeName] || c.gradeName || "")}<small>${escapeHtml(r.email)}</small>
+      <span>第 ${r.id} 號 · ${escapeHtml(c.gradeName || "")}<small>${escapeHtml(r.email)}</small>
       <small>${r.printed_at ? "已印 " + foTime(r.printed_at) + (r.order_no ? " · " + escapeHtml(r.order_no) : "") : "未印"} · 抽 ${r.draws} 次</small></span>
     </label>`;
   }).join("") : `<div class="fo-row" style="cursor:default;color:var(--muted)">${foRows.length ? "全部都印過了,切到「全部」可以看已印的" : "沒有找到籤"}</div>`;
 }
-/* 籤等字用描好的 SVG(grade/,跟新年村 public/assets/newyear/grade-*.svg 同一套);舊籤的「吉」當小吉、「超吉」當超大吉 */
-const FO_GRADE_SVG = { "小吉":"xiaoji", "吉":"xiaoji", "中吉":"zhongji", "大吉":"daji", "超大吉":"chaodaji", "超吉":"chaodaji" };
+/* 籤等字用描好的 SVG(grade/,跟新年村 public/assets/newyear/grade-*.svg 同一套) */
+const FO_GRADE_SVG = { "小吉":"xiaoji", "吉":"ji", "中吉":"zhongji", "大吉":"daji", "超吉":"chaoji" };
 function foGradeHtml(name){
   const k = FO_GRADE_SVG[name];
   return k ? `<img class="gr-img" src="grade/grade-${k}.svg" alt="${escapeHtml(name)}">` : `<div class="gr yuan">${escapeHtml(name || "")}</div>`;
