@@ -259,7 +259,7 @@
   .fb .yuan{font-family:'jf-openhuninn',"Microsoft JhengHei",sans-serif;font-weight:400}
   .fb .no{font-size:3.2mm;letter-spacing:.4mm}
   .fb .gr{font-size:19mm;line-height:1.05;margin:1.5mm 0 1mm}
-  .fb .gr-img{height:18mm;max-width:62mm;object-fit:contain;margin:2mm 0 1.5mm}
+  .fb .gr-img{height:25mm;max-width:64mm;object-fit:contain;margin:0 0 2mm}
   .fb .st{font-size:3.4mm;letter-spacing:.6mm;font-family:"Segoe UI Symbol","Microsoft JhengHei",sans-serif}
   .fb .say{margin-top:3mm;font-size:3.1mm;line-height:1.5}
   .fb .say b{display:block;font-size:3.2mm;margin-bottom:.6mm}
@@ -3172,7 +3172,6 @@ function fortuneCardHtml(r){
   return `<div class="fb${flip}">
     ${list("c-tl", "宜", c.yi)}
     <div class="cell c-tc">
-      <div class="no yuan">喵神籤</div>
       ${foGradeHtml(c.gradeName)}
       <div class="st">${star(c.grade)}</div>
       ${c.say ? `<div class="say"><b class="yuan rc" aria-label="喵神曰">${rc("喵神曰")}</b>${e(c.say)}</div>` : ""}
