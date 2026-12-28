@@ -259,7 +259,7 @@
   .fb .yuan{font-family:'jf-openhuninn',"Microsoft JhengHei",sans-serif;font-weight:400}
   .fb .no{font-size:3.2mm;letter-spacing:.4mm}
   .fb .gr{font-size:19mm;line-height:1.05;margin:1.5mm 0 1mm}
-  .fb .gr-img{height:25mm;max-width:64mm;object-fit:contain;margin:0 0 2mm}
+  .fb .gr-img{height:30mm;max-width:64mm;object-fit:contain;margin:-2mm 0 1mm}   /* 籤等用貓咪印章(硬幣上寫吉…)，黑白 */
   .fb .st{font-size:4.8mm;letter-spacing:.6mm;font-family:"Segoe UI Symbol","Microsoft JhengHei",sans-serif}
   .fb .say{margin-top:3mm;font-size:3.1mm;line-height:1.5}
   .fb .say b{display:block;font-size:3.2mm;margin-bottom:.6mm}
@@ -3154,7 +3154,7 @@ function foRenderList(){
 const FO_GRADE_SVG = { "小吉":"xiaoji", "吉":"ji", "中吉":"zhongji", "大吉":"daji", "超吉":"chaoji" };
 function foGradeHtml(name){
   const k = FO_GRADE_SVG[name];
-  return k ? `<img class="gr-img" src="grade/grade-${k}-zh.svg" alt="${escapeHtml(name)}">` : `<div class="gr yuan">${escapeHtml(name || "")}</div>`;
+  return k ? `<img class="gr-img" src="grade/cat-${k}.svg" alt="${escapeHtml(name)}">` : `<div class="gr yuan">${escapeHtml(name || "")}</div>`;
 }
 /* 明信片背面 6 格:上排 宜｜籤號+籤等+喵神曰｜忌;下排 財運｜人際｜健康 */
 /* 宜/忌/財運/人際/健康/喵神曰 標題字:照使用者給的字樣描成 SVG(120×120 一格) */
