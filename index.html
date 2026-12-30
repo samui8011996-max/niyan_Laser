@@ -2858,7 +2858,7 @@ document.getElementById("simSourceSelect").addEventListener("change", () => {
   if (r && r.order.fnCategory === "新年雷雕") applyNewyearSimPreset(r.order.pattern);
   else updateSimDecal();
 });
-/* 新年雷雕 v2:木片底座、圖案照實際寬度(約 32~35mm、高 21~25mm)、放在貓前面(中心往前 20mm,7cm 木片邊緣還留約 2mm) */
+/* 新年雷雕 v2:木片底座、圖案照實際寬度(約 27~35mm、高 26~29mm)、放在貓前面(中心往前 20mm,7cm 木片邊緣還留約 2mm) */
 const NEWYEAR_SIM_Z = 20;
 function applyNewyearSimPreset(pattern){
   const x = buildNewyearSvg({pattern}, {bgTransparent:true});
