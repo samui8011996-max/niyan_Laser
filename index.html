@@ -1032,11 +1032,12 @@ function xmasPatternFrom(rowText){
   return m ? (keys.find(k => m[1].startsWith(k)) || "") : "";
 }
 
-/* 新年雷雕(2026-12-22):四字吉祥話(錢途無量/薪滿意足/鈔級好運/躺著也賺),錢/薪/鈔/賺 放大、底部對齊,
-   刻在木片下半部。固定圖,跟聖誕雷雕一樣從「新增雷雕項目」手動加入,品項開頭是【新年雷雕】。
-   字形描自使用者給的 素材來源/新年_原圖.png,原稿 素材來源/新年_*.svg,重產用 _tools/build_newyear.py(5 單位=1mm) */
+/* 新年雷雕 v2(2026-12-30 使用者改新版):五款「小圖示＋吉祥話」— 羊羊得億/鈔級好運/錢途無量/躺著也賺/薪滿意足,
+   刻在木片前半部(貓前面)。固定圖,跟聖誕雷雕一樣從「新增雷雕項目」手動加入,品項開頭是【新年雷雕】。
+   描自使用者 新年雷雕.ai(素材來源/新年_原圖/*.png),原稿 素材來源/新年_*.svg,重產用 _tools/build_newyear.py(5 單位=1mm)。
+   舊的四字版(2026-12-22)只留在使用者本機,不在 repo。 */
 const NEWYEAR_TAG = "【新年雷雕】";
-const newyearKeys = () => typeof NEWYEAR_DESIGNS !== "undefined" ? Object.keys(NEWYEAR_DESIGNS) : ["錢途無量","薪滿意足","鈔級好運","躺著也賺"];
+const newyearKeys = () => typeof NEWYEAR_DESIGNS !== "undefined" ? Object.keys(NEWYEAR_DESIGNS) : ["羊羊得億","鈔級好運","錢途無量","躺著也賺","薪滿意足"];
 function newyearPatternFrom(rowText){
   const t = String(rowText||"");
   if (!t.includes("新年雷雕")) return "";
@@ -2857,8 +2858,8 @@ document.getElementById("simSourceSelect").addEventListener("change", () => {
   if (r && r.order.fnCategory === "新年雷雕") applyNewyearSimPreset(r.order.pattern);
   else updateSimDecal();
 });
-/* 新年雷雕:木片底座、圖案照實際寬度(41~47mm)、放在木片下半部(中心往前 16mm,7cm 木片邊緣還留約 2mm) */
-const NEWYEAR_SIM_Z = 16;
+/* 新年雷雕 v2:木片底座、圖案照實際寬度(約 32~35mm、高 21~25mm)、放在貓前面(中心往前 20mm,7cm 木片邊緣還留約 2mm) */
+const NEWYEAR_SIM_Z = 20;
 function applyNewyearSimPreset(pattern){
   const x = buildNewyearSvg({pattern}, {bgTransparent:true});
   if (simMode !== "wood") setSimMode("wood");
