@@ -674,11 +674,11 @@
           <div class="fo-card">
             <div class="fo-h"><b>1</b>官網加購小卡 <small>NT$49</small></div>
             <div class="fo-seg" id="foKind">
-              <button type="button" class="on" data-k="custom">客製化留言</button>
-              <button type="button" data-k="random">喵神曰</button>
+              <button type="button" class="on" data-k="random">喵神曰</button>
+              <button type="button" data-k="custom">客製化留言</button>
             </div>
-            <p class="fo-tip" id="foKindTip">不印「喵神曰」，改印 TO＋祝福詞；吉下面不印星星</p>
-            <div id="foCustomFields">
+            <p class="fo-tip" id="foKindTip">不寫留言，整張照遊戲籤隨機印（有星星、喵神曰一句）</p>
+            <div id="foCustomFields" style="display:none">
               <input id="foCustomTo" type="text" maxlength="12" placeholder="TO 誰（選填，例：小美）">
               <textarea id="foCustomMsg" rows="2" maxlength="30" placeholder="祝福詞（30 字內，貼訂單備註）"></textarea>
               <div class="fo-cnt"><span id="foCustomCnt">0</span>/30</div>
@@ -3279,7 +3279,8 @@ const foMsgEl = document.getElementById("foCustomMsg");
 foMsgEl.addEventListener("input", () => { document.getElementById("foCustomCnt").textContent = [...foMsgEl.value].length; });
 document.getElementById("foCustomAdd").addEventListener("click", () => {
   const msg = foMsgEl.value.replace(/\s+/g, " ").trim();
-  if (!msg) return foSetStatus("先填祝福詞", true);
+  // 客人選客製化留言但備註沒寫 → 自動改印隨機喵神語錄(使用者 2026-12-31)
+  if (!msg) { document.getElementById("foCustomTo").value = ""; document.getElementById("foRandomAdd").click(); return foSetStatus(`沒填祝福詞，已改印隨機喵神語錄(本機小卡共 ${foRows.filter(r => r.local).length} 張)`); }
   if ([...msg].length > 30) return foSetStatus("祝福詞超過 30 字", true);
   const id = -(++foCustomSeq);
   foRows.unshift({ id, custom:true, local:true, email: document.getElementById("foCustomOrder").value.trim(), printed_at:null, card: foDrawCustom(msg, document.getElementById("foCustomTo").value.replace(/\s+/g, " ").trim()) });
@@ -3316,13 +3317,13 @@ document.getElementById("foKeyBtn").addEventListener("click", e => {
 });
 foKeyLabel();
 /* 加購小卡兩種:客製化留言／喵神曰,共用一顆「加入列印清單」 */
-let foKind = "custom";
+let foKind = "random";   // 預設喵神曰(使用者 2026-12-31)
 document.getElementById("foKind").addEventListener("click", e => {
   const b = e.target.closest("[data-k]"); if (!b) return;
   foKind = b.dataset.k;
   document.querySelectorAll("#foKind [data-k]").forEach(x => x.classList.toggle("on", x === b));
   document.getElementById("foCustomFields").style.display = foKind === "custom" ? "" : "none";
-  document.getElementById("foKindTip").textContent = foKind === "custom" ? "不印「喵神曰」，改印 TO＋祝福詞；吉下面不印星星" : "不寫留言，整張照遊戲籤隨機印（有星星、喵神曰一句）";
+  document.getElementById("foKindTip").textContent = foKind === "custom" ? "不印「喵神曰」，改印 TO＋祝福詞；吉下面不印星星。祝福詞空白＝自動改印喵神語錄" : "不寫留言，整張照遊戲籤隨機印（有星星、喵神曰一句）";
 });
 document.getElementById("foAdd").addEventListener("click", () => document.getElementById(foKind === "custom" ? "foCustomAdd" : "foRandomAdd").click());
 document.getElementById("foLoad").addEventListener("click", () => foLoad(true));
