@@ -653,14 +653,15 @@
         </div>
         <div id="paperPanelFortune" style="display:none">
           <div class="blk">
-            <label>客製喵神籤小卡(官網加購 NT$49):不印「喵神曰」,改印 TO 收件人＋客人的祝福詞,吉下面不印星星</label>
+            <label>喵神籤小卡(官網加購 NT$49,兩種):①客製化留言＝不印「喵神曰」,改印 TO 收件人＋祝福詞,吉下面不印星星;②喵神曰＝不寫留言,照遊戲籤隨機印</label>
             <input id="foCustomTo" type="text" maxlength="12" placeholder="TO 誰(選填,例:小美;會印成「TO 小美」)" style="margin-bottom:6px">
             <textarea id="foCustomMsg" rows="2" maxlength="30" placeholder="祝福詞(30 字內,從訂單備註貼上)"></textarea>
             <div class="hint" style="margin:2px 0 6px;text-align:right"><span id="foCustomCnt">0</span>/30 字</div>
             <input id="foCustomOrder" type="text" placeholder="訂單編號／姓名(選填,列表辨識用,不會印)">
             <div class="chiprow" style="margin-top:8px">
               <button class="btn-sm" type="button" id="foCustomAdd">＋ 加一張客製小卡</button>
-              <button class="btn-sm" type="button" id="foCustomClear">清掉客製小卡</button>
+              <button class="btn-sm" type="button" id="foRandomAdd">＋ 喵神曰版(不寫留言)</button>
+              <button class="btn-sm" type="button" id="foCustomClear">清掉本機小卡</button>
             </div>
             <p class="hint" style="margin:6px 0 0">宜／忌、財運人際健康從新年村籤文隨機抽(不寫進資料庫,重新整理網頁就會消失)。加好後在下面列表勾選、按列印。</p>
           </div>
@@ -3162,7 +3163,7 @@ function foRenderList(){
     const c = r.card || {};
     return `<label class="fo-row${r.id === foPreviewId ? " on" : ""}" data-id="${r.id}">
       <input type="checkbox" class="fo-pick" value="${r.id}" ${r.printed_at ? "" : "checked"}>
-      ${r.custom ? `<span>客製小卡 · ${escapeHtml(c.gradeName || "")}<small>${c.to ? "TO " + escapeHtml(c.to) + "｜" : ""}${escapeHtml(c.say)}</small><small>${escapeHtml(r.email || "")}</small></span>` :
+      ${r.local && !r.custom ? `<span>喵神曰小卡 · ${escapeHtml(c.gradeName || "")}<small>${escapeHtml(c.say)}</small><small>${escapeHtml(r.email || "")}</small></span>` : r.custom ? `<span>客製小卡 · ${escapeHtml(c.gradeName || "")}<small>${c.to ? "TO " + escapeHtml(c.to) + "｜" : ""}${escapeHtml(c.say)}</small><small>${escapeHtml(r.email || "")}</small></span>` :
       `<span>第 ${r.id} 號 · ${escapeHtml(c.gradeName || "")}<small>${escapeHtml(r.email)}</small>
       <small>${r.printed_at ? "已印 " + foTime(r.printed_at) + (r.order_no ? " · " + escapeHtml(r.order_no) : "") : "未印"}</small></span>`}
     </label>`;
@@ -3208,7 +3209,7 @@ async function foLoad(byEmail){
   try {
     const d = await foCall("getFortunes", { emails });
     foLoaded = true;
-    foRows = [...foRows.filter(r => r.custom), ...(d.rows || [])];
+    foRows = [...foRows.filter(r => r.local), ...(d.rows || [])];
     if (!foRows.some(r => r.id === foPreviewId)) foPreviewId = (foRows.find(r => !r.printed_at) || foRows[0] || {}).id ?? null;
     foRenderList(); renderPaperPreview();
     const printed = foRows.filter(r => r.printed_at).length;
@@ -3217,7 +3218,7 @@ async function foLoad(byEmail){
   } catch (err){ foSetStatus(err.message, true); }
 }
 async function foMark(undo){
-  const rows = foPicked().filter(r => !r.custom);   // 客製小卡不在資料庫,不用標記
+  const rows = foPicked().filter(r => !r.local);   // 客製／喵神曰小卡不在資料庫,不用標記
   if (!rows.length) return foSetStatus("先勾選籤(客製小卡不用標記)", true);
   if (undo && !confirm(`取消 ${rows.length} 支籤的「已印」?客人就又可以換籤了`)) return;
   try {
@@ -3250,16 +3251,26 @@ document.getElementById("foCustomAdd").addEventListener("click", () => {
   if (!msg) return foSetStatus("先填祝福詞", true);
   if ([...msg].length > 30) return foSetStatus("祝福詞超過 30 字", true);
   const id = -(++foCustomSeq);
-  foRows.unshift({ id, custom:true, email: document.getElementById("foCustomOrder").value.trim(), printed_at:null, card: foDrawCustom(msg, document.getElementById("foCustomTo").value.replace(/\s+/g, " ").trim()) });
+  foRows.unshift({ id, custom:true, local:true, email: document.getElementById("foCustomOrder").value.trim(), printed_at:null, card: foDrawCustom(msg, document.getElementById("foCustomTo").value.replace(/\s+/g, " ").trim()) });
   foPreviewId = id;
   foMsgEl.value = ""; document.getElementById("foCustomOrder").value = ""; document.getElementById("foCustomTo").value = ""; document.getElementById("foCustomCnt").textContent = "0";
   foRenderList(); renderPaperPreview();
-  foSetStatus(`已加客製小卡(共 ${foRows.filter(r => r.custom).length} 張)`);
+  foSetStatus(`已加客製小卡(本機小卡共 ${foRows.filter(r => r.local).length} 張)`);
+});
+/* 喵神曰版(官網加購選項二):不寫留言,整張照遊戲籤一樣印(吉下面有星星、喵神曰隨機一句) */
+document.getElementById("foRandomAdd").addEventListener("click", () => {
+  const P = window.FORTUNE_POOL || { say:[] };
+  const id = -(++foCustomSeq);
+  const card = foDrawCustom(P.say.length ? P.say[Math.floor(Math.random() * P.say.length)] : "", "");
+  foRows.unshift({ id, local:true, email: document.getElementById("foCustomOrder").value.trim(), printed_at:null, card });
+  foPreviewId = id; document.getElementById("foCustomOrder").value = "";
+  foRenderList(); renderPaperPreview();
+  foSetStatus(`已加喵神曰小卡(本機小卡共 ${foRows.filter(r => r.local).length} 張)`);
 });
 document.getElementById("foCustomClear").addEventListener("click", () => {
-  foRows = foRows.filter(r => !r.custom);
+  foRows = foRows.filter(r => !r.local);
   if (foPreviewId < 0) foPreviewId = (foRows[0] || {}).id ?? null;
-  foRenderList(); renderPaperPreview(); foSetStatus("已清掉客製小卡");
+  foRenderList(); renderPaperPreview(); foSetStatus("已清掉本機小卡");
 });
 document.getElementById("foLoad").addEventListener("click", () => foLoad(true));
 document.getElementById("foReload").addEventListener("click", () => foLoad(false));
