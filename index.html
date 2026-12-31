@@ -292,6 +292,25 @@
   .paper-panel .fo-row:last-child{border-bottom:none}
   .paper-panel .fo-row.on{background:var(--panel2)}
   .paper-panel .fo-row small{display:block;color:var(--muted);font-size:11px}
+  /* 喵神詩籤面板：三張卡片(加購小卡／遊戲籤／列印設定) */
+  .paper-layout.fo-wide{grid-template-columns:330px 1fr}
+  .fo-card{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+  .fo-card input,.fo-card textarea{margin:0 0 6px}
+  .fo-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--text);margin-bottom:10px;letter-spacing:.05em}
+  .fo-h b{width:20px;height:20px;border-radius:50%;background:var(--gold);color:#221C0E;font-size:12px;display:flex;align-items:center;justify-content:center}
+  .fo-h small{margin-left:auto;color:var(--gold);font-weight:700}
+  .fo-seg{display:inline-flex;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:3px;gap:2px}
+  .fo-seg button{border:0;background:none;color:var(--muted);padding:5px 14px;border-radius:999px;font-size:12.5px;cursor:pointer;font-family:inherit}
+  .fo-seg button.on{background:var(--gold);color:#221C0E;font-weight:700}
+  #foKind{display:flex;margin-bottom:6px} #foKind button{flex:1}
+  .fo-tip{font-size:11.5px;color:var(--muted);line-height:1.6;margin:0 0 8px}
+  .fo-tip a,.fo-links a{color:var(--gold);text-decoration:none} .fo-tip a{margin-left:4px}
+  .fo-cnt{font-size:11px;color:var(--muted);text-align:right;margin:-4px 0 6px}
+  .fo-main{width:100%;margin-top:2px;background:var(--gold);color:#221C0E;font-weight:700;border-color:var(--gold)}
+  .fo-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .fo-icon{padding:5px 10px}
+  .fo-key{margin-left:auto;font-size:11.5px;font-weight:400;color:var(--gold);text-decoration:none;letter-spacing:0}
+  .fo-links{font-size:12px;color:var(--muted)}
   .fo-status{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
   .fo-status.err{color:#E57373}
   .card-sheet{position:absolute;inset:0;box-sizing:border-box;padding:8mm 10mm 11mm;
@@ -652,42 +671,49 @@
           </div>
         </div>
         <div id="paperPanelFortune" style="display:none">
-          <div class="blk">
-            <label>喵神籤小卡(官網加購 NT$49,兩種):①客製化留言＝不印「喵神曰」,改印 TO 收件人＋祝福詞,吉下面不印星星;②喵神曰＝不寫留言,照遊戲籤隨機印</label>
-            <input id="foCustomTo" type="text" maxlength="12" placeholder="TO 誰(選填,例:小美;會印成「TO 小美」)" style="margin-bottom:6px">
-            <textarea id="foCustomMsg" rows="2" maxlength="30" placeholder="祝福詞(30 字內,從訂單備註貼上)"></textarea>
-            <div class="hint" style="margin:2px 0 6px;text-align:right"><span id="foCustomCnt">0</span>/30 字</div>
-            <input id="foCustomOrder" type="text" placeholder="訂單編號／姓名(選填,列表辨識用,不會印)">
-            <div class="chiprow" style="margin-top:8px">
-              <button class="btn-sm" type="button" id="foCustomAdd">＋ 加一張客製小卡</button>
-              <button class="btn-sm" type="button" id="foRandomAdd">＋ 喵神曰版(不寫留言)</button>
-              <button class="btn-sm" type="button" id="foCustomClear">清掉本機小卡</button>
+          <div class="fo-card">
+            <div class="fo-h"><b>1</b>官網加購小卡 <small>NT$49</small></div>
+            <div class="fo-seg" id="foKind">
+              <button type="button" class="on" data-k="custom">客製化留言</button>
+              <button type="button" data-k="random">喵神曰</button>
             </div>
-            <p class="hint" style="margin:6px 0 0">宜／忌、財運人際健康從新年村籤文隨機抽(不寫進資料庫,重新整理網頁就會消失)。加好後在下面列表勾選、按列印。</p>
+            <p class="fo-tip" id="foKindTip">不印「喵神曰」，改印 TO＋祝福詞；吉下面不印星星</p>
+            <div id="foCustomFields">
+              <input id="foCustomTo" type="text" maxlength="12" placeholder="TO 誰（選填，例：小美）">
+              <textarea id="foCustomMsg" rows="2" maxlength="30" placeholder="祝福詞（30 字內，貼訂單備註）"></textarea>
+              <div class="fo-cnt"><span id="foCustomCnt">0</span>/30</div>
+            </div>
+            <input id="foCustomOrder" type="text" placeholder="訂單編號／姓名（選填，不會印）">
+            <button class="btn-sm fo-main" type="button" id="foAdd">＋ 加入列印清單</button>
+            <button type="button" id="foCustomAdd" hidden></button><button type="button" id="foRandomAdd" hidden></button>
+            <p class="fo-tip" style="margin-top:8px">宜忌、運勢隨機抽；不存資料庫，重新整理就會消失。<a href="#" id="foCustomClear">清掉加購小卡</a></p>
           </div>
-          <div class="blk">
-            <label>資料庫裡登記的籤(勾選的會一起印,點一列可預覽)</label>
-            <div class="chiprow" id="foFilter">
-              <button class="btn-sm active" type="button" data-f="todo">未印</button>
-              <button class="btn-sm" type="button" data-f="all">全部</button>
-              <button class="btn-sm" type="button" id="foReload">↻ 重新整理</button>
-              <button class="btn-sm" type="button" id="foAll">全選</button>
-              <button class="btn-sm" type="button" id="foNone">全不選</button>
+
+          <div class="fo-card">
+            <div class="fo-h"><b>2</b>新年村抽到的籤 <a href="#" id="foKeyBtn" class="fo-key">🔒 顯示完整信箱</a></div>
+            <div class="fo-bar">
+              <div class="fo-seg" id="foFilter">
+                <button type="button" class="on active" data-f="todo">未印</button>
+                <button type="button" data-f="all">全部</button>
+              </div>
+              <button class="btn-sm fo-icon" type="button" id="foReload" title="重新整理">↻</button>
             </div>
             <div class="fo-status" id="foStatus">載入中…</div>
             <div class="fo-list" id="foList"></div>
-            <div class="chiprow" style="margin-top:8px">
-              <button class="btn-sm" type="button" id="foMark">標記已印</button>
-              <button class="btn-sm" type="button" id="foUnmark">取消已印</button>
+            <div class="fo-bar" style="margin-top:8px">
+              <span class="fo-links"><a href="#" id="foAll">全選</a>・<a href="#" id="foNone">全不選</a></span>
+              <span><button class="btn-sm" type="button" id="foMark">標記已印</button> <button class="btn-sm" type="button" id="foUnmark">取消</button></span>
             </div>
-            <p class="hint" style="margin:6px 0 0">標記已印後,客人就不能再換籤(跟出貨小幫手同步)。</p>
-            <details style="margin-top:10px">
-              <summary class="hint" style="cursor:pointer">只找某幾位客人(貼信箱,選用)</summary>
-              <textarea id="foEmails" rows="3" placeholder="可整欄貼上,一行一個" style="margin-top:6px"></textarea>
-              <button class="btn-sm" type="button" id="foLoad" style="margin-top:6px">用信箱查詢</button>
+            <p class="fo-tip" style="margin-top:6px">勾選的會一起印，點一列可預覽。遊戲的籤標記已印後客人就不能換籤。</p>
+            <details style="margin-top:6px">
+              <summary class="fo-tip" style="cursor:pointer">用信箱找客人</summary>
+              <textarea id="foEmails" rows="3" placeholder="可整欄貼上，一行一個" style="margin-top:6px"></textarea>
+              <button class="btn-sm" type="button" id="foLoad" style="margin-top:6px">查詢</button>
             </details>
           </div>
-          <div class="blk">
+
+          <div class="fo-card">
+            <div class="fo-h"><b>3</b>列印設定</div>
             <label class="pill-toggle">
               <input type="checkbox" id="foShowBg" checked>
               <span class="track"></span>
@@ -696,9 +722,9 @@
             <label class="pill-toggle" style="margin-top:8px">
               <input type="checkbox" id="foFlip">
               <span class="track"></span>
-              <span class="lbl">上下顛倒(看進紙方向)</span>
+              <span class="lbl">上下顛倒</span>
             </label>
-            <p class="hint" style="margin:6px 0 0">印在神社明信片背面,150×105mm 橫排,字照摺線分 6 格擺;<b>摺線只是預覽參考,不會印出來</b>。試印一張對著光看,摺線對不上就切換「上下顛倒」。</p>
+            <p class="fo-tip" style="margin-top:8px">印明信片背面 150×105mm，摺線不會印出來。試印對光看，對不上就切「上下顛倒」。</p>
           </div>
         </div>
       </div>
@@ -3066,6 +3092,7 @@ function switchPaperMode(mode){
   document.getElementById("paperPanelLabel").style.display = mode === "label" ? "" : "none";
   document.getElementById("paperPanelCard").style.display = mode === "card" ? "" : "none";
   document.getElementById("paperPanelFortune").style.display = mode === "fortune" ? "" : "none";
+  document.querySelector(".paper-layout")?.classList.toggle("fo-wide", mode === "fortune");
   if (mode === "fortune" && !foLoaded) foLoad(false);
   document.getElementById("paperPageSize").textContent =
     mode === "card" ? "@page{size:150mm 100mm;margin:0}" : mode === "fortune" ? "@page{size:150mm 105mm;margin:0}" : "@page{size:100mm 150mm;margin:0}";
@@ -3207,14 +3234,18 @@ async function foLoad(byEmail){
   if (foByEmail && !emails.length) return foSetStatus("先貼上信箱", true);
   foSetStatus("載入中…");
   try {
-    const d = await foCall("getFortunes", { emails });
+    const key = foKeyGet();
+    const d = await foCall("getFortunes", key ? { emails, key } : { emails });
+    const badKey = !!(key && d.masked); if (badKey) foKeySet("");
+    foKeyLabel();
     foLoaded = true;
     foRows = [...foRows.filter(r => r.local), ...(d.rows || [])];
     if (!foRows.some(r => r.id === foPreviewId)) foPreviewId = (foRows.find(r => !r.printed_at) || foRows[0] || {}).id ?? null;
     foRenderList(); renderPaperPreview();
-    const printed = foRows.filter(r => r.printed_at).length;
-    foSetStatus((emails.length ? `用信箱查到 ${foRows.length} 支` : `資料庫最近 ${foRows.length} 支`) + `:未印 ${foRows.length - printed}、已印 ${printed}` +
+    const db = d.rows || [], printed = db.filter(r => r.printed_at).length;
+    foSetStatus((emails.length ? `用信箱查到 ${db.length} 支` : `資料庫最近 ${db.length} 支`) + `:未印 ${db.length - printed}、已印 ${printed}` +
       (d.missing && d.missing.length ? ` · 沒抽過籤的信箱:${d.missing.join("、")}` : ""), !!(d.missing && d.missing.length));
+    if (badKey) foSetStatus("密碼不對，信箱先遮一半顯示", true);
   } catch (err){ foSetStatus(err.message, true); }
 }
 async function foMark(undo){
@@ -3267,19 +3298,41 @@ document.getElementById("foRandomAdd").addEventListener("click", () => {
   foRenderList(); renderPaperPreview();
   foSetStatus(`已加喵神曰小卡(本機小卡共 ${foRows.filter(r => r.local).length} 張)`);
 });
-document.getElementById("foCustomClear").addEventListener("click", () => {
+document.getElementById("foCustomClear").addEventListener("click", e => { e.preventDefault();
   foRows = foRows.filter(r => !r.local);
   if (foPreviewId < 0) foPreviewId = (foRows[0] || {}).id ?? null;
   foRenderList(); renderPaperPreview(); foSetStatus("已清掉本機小卡");
 });
+/* 完整信箱:帶出貨小幫手「遊戲名單」同一把密碼(LEADS_KEY),這台瀏覽器記住;沒密碼就只顯示 ab***@gmail.com */
+const FO_KEY_STORE = "niyan-leads-key";
+function foKeyGet(){ try { return localStorage.getItem(FO_KEY_STORE) || ""; } catch (e) { return ""; } }
+function foKeySet(k){ try { k ? localStorage.setItem(FO_KEY_STORE, k) : localStorage.removeItem(FO_KEY_STORE); } catch (e) {} }
+function foKeyLabel(){ document.getElementById("foKeyBtn").textContent = foKeyGet() ? "🔓 鎖上信箱" : "🔒 顯示完整信箱"; }
+document.getElementById("foKeyBtn").addEventListener("click", e => {
+  e.preventDefault();
+  if (foKeyGet()) foKeySet("");
+  else { const k = (prompt("遊戲名單密碼(跟出貨小幫手同一把):") || "").trim(); if (!k) return; foKeySet(k); }
+  foLoad();
+});
+foKeyLabel();
+/* 加購小卡兩種:客製化留言／喵神曰,共用一顆「加入列印清單」 */
+let foKind = "custom";
+document.getElementById("foKind").addEventListener("click", e => {
+  const b = e.target.closest("[data-k]"); if (!b) return;
+  foKind = b.dataset.k;
+  document.querySelectorAll("#foKind [data-k]").forEach(x => x.classList.toggle("on", x === b));
+  document.getElementById("foCustomFields").style.display = foKind === "custom" ? "" : "none";
+  document.getElementById("foKindTip").textContent = foKind === "custom" ? "不印「喵神曰」，改印 TO＋祝福詞；吉下面不印星星" : "不寫留言，整張照遊戲籤隨機印（有星星、喵神曰一句）";
+});
+document.getElementById("foAdd").addEventListener("click", () => document.getElementById(foKind === "custom" ? "foCustomAdd" : "foRandomAdd").click());
 document.getElementById("foLoad").addEventListener("click", () => foLoad(true));
 document.getElementById("foReload").addEventListener("click", () => foLoad(false));
-document.getElementById("foAll").addEventListener("click", () => { document.querySelectorAll(".fo-pick").forEach(i => i.checked = true); });
-document.getElementById("foNone").addEventListener("click", () => { document.querySelectorAll(".fo-pick").forEach(i => i.checked = false); });
+document.getElementById("foAll").addEventListener("click", e => { e.preventDefault(); document.querySelectorAll(".fo-pick").forEach(i => i.checked = true); });
+document.getElementById("foNone").addEventListener("click", e => { e.preventDefault(); document.querySelectorAll(".fo-pick").forEach(i => i.checked = false); });
 document.getElementById("foFilter").addEventListener("click", e => {
   const b = e.target.closest("[data-f]"); if (!b) return;
   foFilterMode = b.dataset.f;
-  document.querySelectorAll("#foFilter [data-f]").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll("#foFilter [data-f]").forEach(x => { x.classList.toggle("active", x === b); x.classList.toggle("on", x === b); });
   foRenderList();
 });
 document.getElementById("foShowBg").addEventListener("change", renderPaperPreview);
